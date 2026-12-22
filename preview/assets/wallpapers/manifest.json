@@ -1,0 +1,42 @@
+[
+  {
+    "file": "01_floppydisks.jpg",
+    "source": "02 micros_1985_wallpapers_final_floppydisks.jpg",
+    "title": "Three Floppies (Lead)",
+    "width": 1280,
+    "height": 720,
+    "order": 1
+  },
+  {
+    "file": "02_computer.jpg",
+    "source": "01 micros_1985_wallpapers_final_computer.jpg",
+    "title": "1985 Computer",
+    "width": 1280,
+    "height": 720,
+    "order": 2
+  },
+  {
+    "file": "03_pattern.jpg",
+    "source": "08 micros_1985_wallpapers_final_pattern.jpg",
+    "title": "Geometric Floppy Grid",
+    "width": 1280,
+    "height": 720,
+    "order": 3
+  },
+  {
+    "file": "04_interface.jpg",
+    "source": "04 micros_1985_wallpapers_interface.jpg",
+    "title": "Interface Blocks",
+    "width": 1280,
+    "height": 720,
+    "order": 4
+  },
+  {
+    "file": "05_logopattern.jpg",
+    "source": "06 micros_1985_wallpapers_final_logopattern.jpg",
+    "title": "Striped-O Repeat",
+    "width": 1280,
+    "height": 720,
+    "order": 5
+  }
+]

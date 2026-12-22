@@ -1,0 +1,82 @@
+[
+  {
+    "file": "this_pc.png",
+    "label": "This PC",
+    "category": "Desktop CLSID",
+    "source": "computer_explorer-4.png",
+    "native_size": [
+      50,
+      50
+    ]
+  },
+  {
+    "file": "user_files.png",
+    "label": "User Files",
+    "category": "Desktop CLSID",
+    "source": "directory_open_file_mydocs_2k-4.png",
+    "native_size": [
+      50,
+      50
+    ]
+  },
+  {
+    "file": "network.png",
+    "label": "Network",
+    "category": "Desktop CLSID",
+    "source": "network_normal_two_pcs-4.png",
+    "native_size": [
+      50,
+      50
+    ]
+  },
+  {
+    "file": "recycle_empty.png",
+    "label": "Recycle Bin (Empty)",
+    "category": "Desktop CLSID",
+    "source": "recycle_bin_empty-4.png",
+    "native_size": [
+      50,
+      50
+    ]
+  },
+  {
+    "file": "recycle_full.png",
+    "label": "Recycle Bin (Full)",
+    "category": "Desktop CLSID",
+    "source": "recycle_bin_full-4.png",
+    "native_size": [
+      50,
+      50
+    ]
+  },
+  {
+    "file": "folder_red.png",
+    "label": "Crimson Folder",
+    "category": "Optional Folder",
+    "source": "directory_closed-4.png",
+    "native_size": [
+      50,
+      50
+    ]
+  },
+  {
+    "file": "folder_amber.png",
+    "label": "Amber Folder",
+    "category": "Optional Folder",
+    "source": "directory_closed-4.png",
+    "native_size": [
+      50,
+      50
+    ]
+  },
+  {
+    "file": "folder_cyan.png",
+    "label": "Cyan Folder",
+    "category": "Optional Folder",
+    "source": "directory_closed-4.png",
+    "native_size": [
+      50,
+      50
+    ]
+  }
+]

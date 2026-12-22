@@ -1,0 +1,49 @@
+{
+  "scheme": {
+    "name": "Throwback RYB 85",
+    "background": "#061030",
+    "foreground": "#F4F2E8",
+    "cursorColor": "#F5C368",
+    "selectionBackground": "#0031A7",
+    "black": "#060A18",
+    "red": "#C8123B",
+    "green": "#43EC4C",
+    "yellow": "#F5C368",
+    "blue": "#2A52C8",
+    "purple": "#6F5BFF",
+    "cyan": "#00B0EC",
+    "white": "#CBD1E4",
+    "brightBlack": "#4E6AA8",
+    "brightRed": "#F04A6E",
+    "brightGreen": "#78F57F",
+    "brightYellow": "#FFD447",
+    "brightBlue": "#6989F8",
+    "brightPurple": "#9C8CFF",
+    "brightCyan": "#78DCFF",
+    "brightWhite": "#F4F2E8"
+  },
+  "theme": {
+    "name": "Throwback RYB 85",
+    "window": {
+      "applicationTheme": "dark",
+      "useMica": false,
+      "frame": "#C8123B",
+      "unfocusedFrame": "#0B1B4D"
+    },
+    "tabRow": {
+      "background": "#0031A7",
+      "unfocusedBackground": "#0B1B4D"
+    },
+    "tab": {
+      "background": "#061030",
+      "unfocusedBackground": "#0B1B4D",
+      "showCloseButton": "always"
+    }
+  },
+  "defaults": {
+    "colorScheme": "Throwback RYB 85",
+    "font": {
+      "face": "Cascadia Mono"
+    }
+  }
+}

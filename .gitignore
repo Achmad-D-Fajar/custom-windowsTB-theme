@@ -1,0 +1,15 @@
+# Runtime user snapshots created by Install-ThrowbackRYB.ps1
+backup/
+
+# Temporary CAB packaging artifacts
+dist/_cab_stage/
+dist/_cab_out/
+dist/_themepack.ddf
+dist/setup.inf
+dist/setup.rpt
+
+# Python & OS clutter
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

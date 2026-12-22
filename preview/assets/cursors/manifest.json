@@ -1,0 +1,197 @@
+[
+  {
+    "name": "ryb_arrow",
+    "role": "Normal Select",
+    "hotspot": [
+      2,
+      4
+    ],
+    "animated": false,
+    "frames": 1,
+    "png": "ryb_arrow.png",
+    "png32": "ryb_arrow_32.png",
+    "gif": null
+  },
+  {
+    "name": "ryb_hand",
+    "role": "Link Select",
+    "hotspot": [
+      6,
+      1
+    ],
+    "animated": false,
+    "frames": 1,
+    "png": "ryb_hand.png",
+    "png32": "ryb_hand_32.png",
+    "gif": null
+  },
+  {
+    "name": "ryb_ibeam",
+    "role": "Text Select",
+    "hotspot": [
+      15,
+      15
+    ],
+    "animated": false,
+    "frames": 1,
+    "png": "ryb_ibeam.png",
+    "png32": "ryb_ibeam_32.png",
+    "gif": null
+  },
+  {
+    "name": "ryb_working",
+    "role": "Working in Background",
+    "hotspot": [
+      2,
+      4
+    ],
+    "animated": true,
+    "frames": 12,
+    "png": "ryb_working.png",
+    "png32": "ryb_working_32.png",
+    "gif": "ryb_working.gif"
+  },
+  {
+    "name": "ryb_busy",
+    "role": "Busy",
+    "hotspot": [
+      16,
+      16
+    ],
+    "animated": true,
+    "frames": 12,
+    "png": "ryb_busy.png",
+    "png32": "ryb_busy_32.png",
+    "gif": "ryb_busy.gif"
+  },
+  {
+    "name": "ryb_help",
+    "role": "Help Select",
+    "hotspot": [
+      2,
+      4
+    ],
+    "animated": false,
+    "frames": 1,
+    "png": "ryb_help.png",
+    "png32": "ryb_help_32.png",
+    "gif": null
+  },
+  {
+    "name": "ryb_no",
+    "role": "Unavailable",
+    "hotspot": [
+      16,
+      15
+    ],
+    "animated": false,
+    "frames": 1,
+    "png": "ryb_no.png",
+    "png32": "ryb_no_32.png",
+    "gif": null
+  },
+  {
+    "name": "ryb_cross",
+    "role": "Precision Select",
+    "hotspot": [
+      15,
+      15
+    ],
+    "animated": false,
+    "frames": 1,
+    "png": "ryb_cross.png",
+    "png32": "ryb_cross_32.png",
+    "gif": null
+  },
+  {
+    "name": "ryb_ns",
+    "role": "Vertical Resize",
+    "hotspot": [
+      16,
+      16
+    ],
+    "animated": false,
+    "frames": 1,
+    "png": "ryb_ns.png",
+    "png32": "ryb_ns_32.png",
+    "gif": null
+  },
+  {
+    "name": "ryb_ew",
+    "role": "Horizontal Resize",
+    "hotspot": [
+      16,
+      16
+    ],
+    "animated": false,
+    "frames": 1,
+    "png": "ryb_ew.png",
+    "png32": "ryb_ew_32.png",
+    "gif": null
+  },
+  {
+    "name": "ryb_nwse",
+    "role": "Diagonal Resize 1",
+    "hotspot": [
+      16,
+      16
+    ],
+    "animated": false,
+    "frames": 1,
+    "png": "ryb_nwse.png",
+    "png32": "ryb_nwse_32.png",
+    "gif": null
+  },
+  {
+    "name": "ryb_nesw",
+    "role": "Diagonal Resize 2",
+    "hotspot": [
+      16,
+      16
+    ],
+    "animated": false,
+    "frames": 1,
+    "png": "ryb_nesw.png",
+    "png32": "ryb_nesw_32.png",
+    "gif": null
+  },
+  {
+    "name": "ryb_move",
+    "role": "Move",
+    "hotspot": [
+      16,
+      16
+    ],
+    "animated": false,
+    "frames": 1,
+    "png": "ryb_move.png",
+    "png32": "ryb_move_32.png",
+    "gif": null
+  },
+  {
+    "name": "ryb_up",
+    "role": "Alternate Select",
+    "hotspot": [
+      16,
+      5
+    ],
+    "animated": false,
+    "frames": 1,
+    "png": "ryb_up.png",
+    "png32": "ryb_up_32.png",
+    "gif": null
+  },
+  {
+    "name": "ryb_pen",
+    "role": "Handwriting",
+    "hotspot": [
+      3,
+      4
+    ],
+    "animated": false,
+    "frames": 1,
+    "png": "ryb_pen.png",
+    "png32": "ryb_pen_32.png",
+    "gif": null
+  }
+]

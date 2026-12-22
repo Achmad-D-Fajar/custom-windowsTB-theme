@@ -1,0 +1,70 @@
+:root {
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.5rem); --text-display: clamp(2.9rem, 5.2vw + 0.5rem, 5rem);
+  --text-section: clamp(2.25rem, 2.8vw + 1rem, 3.25rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.5rem); --text-lead: clamp(1.0625rem, 0.35vw + 0.95rem, 1.25rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 168px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  --nav-height: 68px;
+
+  /* Sampled 1985 3-Floppy RYB OKLCH palette (full-palette posture) */
+  --color-paper: oklch(18.5% 0.068 264);
+  --color-paper-2: oklch(24.5% 0.095 264);
+  --color-paper-3: oklch(28.5% 0.105 264);
+  --color-field: oklch(34.2% 0.185 262);
+  --color-rule: oklch(46.5% 0.168 263);
+  --color-outline: oklch(14.0% 0.032 264);
+  --color-ink: oklch(95.8% 0.015 95);
+  --color-ink-2: oklch(86.2% 0.044 263);
+  --color-muted: oklch(77.2% 0.072 263);
+  --color-accent: oklch(83.5% 0.128 79);
+  --color-accent-hover: oklch(88.0% 0.125 79);
+  --color-accent-ink: oklch(18.5% 0.068 264);
+  --color-focus: oklch(85.0% 0.145 79);
+  --color-crimson: oklch(53.2% 0.214 17);
+  --color-titlebar: oklch(50.5% 0.205 17);
+  --color-cyan: oklch(70.5% 0.155 229);
+  --color-hyperlink: oklch(87.8% 0.158 92);
+  --color-error: oklch(58.0% 0.210 17);
+  --color-success: oklch(70.5% 0.155 229);
+
+  /* Contrast variant tokens for interactive specimen toggle */
+  --contrast-paper: oklch(18.5% 0.068 264);
+  --contrast-surface: oklch(24.5% 0.095 264);
+  --contrast-select: oklch(34.2% 0.185 262);
+  --contrast-titlebar: oklch(50.5% 0.205 17);
+  --contrast-link: oklch(70.5% 0.155 229);
+  --contrast-btn-text: oklch(83.5% 0.128 79);
+  --contrast-disabled: oklch(68.0% 0.085 263);
+
+  /* Honest Windows 11 Aero Dark & Light app surfaces for live desktop simulator */
+  --aero-app-bg: oklch(24.0% 0.008 264);
+  --aero-app-panel: oklch(28.5% 0.010 264);
+  --aero-app-rule: oklch(38.0% 0.012 264);
+  --aero-app-select: oklch(34.2% 0.185 262);
+  --light-app-bg: oklch(96.0% 0.006 264);
+  --light-app-panel: oklch(92.0% 0.008 264);
+  --light-app-rule: oklch(82.0% 0.012 264);
+  --light-app-ink: oklch(19.0% 0.020 264);
+  --light-app-muted: oklch(46.0% 0.025 264);
+  --light-app-link: oklch(34.2% 0.185 262);
+
+  /* Light test surface for cursor/icon contrast check */
+  --color-light-pad: oklch(95.8% 0.015 95);
+  --color-light-ink: oklch(18.5% 0.068 264);
+
+  /* Typography */
+  --font-display: "League Spartan", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: "IBM Plex Mono", ui-monospace, monospace;
+
+  --radius-card: 2px;
+  --radius-pill: 999px;
+  --rule-hair: 1px;
+  --rule-bold: 2px;
+  --shadow-card: none;
+  --shadow-offset: 6px 6px 0 var(--color-outline);
+  --tracking-display: -0.025em;
+}

@@ -1,0 +1,114 @@
+[
+  {
+    "file": "s_31_startup_version.wav",
+    "event": "Startup / Theme Change",
+    "source": "Windows T",
+    "duration": 1.62,
+    "rms": 0.0155,
+    "peak": 0.1538
+  },
+  {
+    "file": "s_ding2.wav",
+    "event": "Device Connect / Disconnect (Original)",
+    "source": "Windows T",
+    "duration": 0.4,
+    "rms": 0.0032,
+    "peak": 0.0199
+  },
+  {
+    "file": "s_windows_default2.wav",
+    "event": "Mail Notification",
+    "source": "Windows T",
+    "duration": 0.41,
+    "rms": 0.0317,
+    "peak": 0.1802
+  },
+  {
+    "file": "s_windows_pop-up_blocked2.wav",
+    "event": "Critical Error / Blocked",
+    "source": "Windows T",
+    "duration": 0.48,
+    "rms": 0.0172,
+    "peak": 0.0952
+  },
+  {
+    "file": "s_windows_restore2.wav",
+    "event": "Windows UAC Prompt",
+    "source": "Windows T",
+    "duration": 0.88,
+    "rms": 0.0031,
+    "peak": 0.0232
+  },
+  {
+    "file": "ryb_notify.wav",
+    "event": "System Notification",
+    "source": "Synthesized FM",
+    "duration": 0.36,
+    "rms": 0.0317,
+    "peak": 0.1167
+  },
+  {
+    "file": "ryb_usb_in.wav",
+    "event": "Device Connect (USB In)",
+    "source": "Synthesized FM",
+    "duration": 0.32,
+    "rms": 0.0317,
+    "peak": 0.1144
+  },
+  {
+    "file": "ryb_usb_out.wav",
+    "event": "Device Disconnect (USB Out)",
+    "source": "Synthesized FM",
+    "duration": 0.32,
+    "rms": 0.0317,
+    "peak": 0.1136
+  },
+  {
+    "file": "ryb_recycle.wav",
+    "event": "Empty Recycle Bin",
+    "source": "Synthesized FM",
+    "duration": 0.42,
+    "rms": 0.0317,
+    "peak": 0.1511
+  },
+  {
+    "file": "ryb_minimize.wav",
+    "event": "Window Minimize",
+    "source": "Synthesized FM",
+    "duration": 0.16,
+    "rms": 0.0317,
+    "peak": 0.097
+  },
+  {
+    "file": "ryb_maximize.wav",
+    "event": "Window Maximize",
+    "source": "Synthesized FM",
+    "duration": 0.16,
+    "rms": 0.0317,
+    "peak": 0.0966
+  },
+  {
+    "file": "ryb_open.wav",
+    "event": "Open Program",
+    "source": "Synthesized FM",
+    "duration": 0.18,
+    "rms": 0.0317,
+    "peak": 0.125
+  },
+  {
+    "file": "ryb_close.wav",
+    "event": "Close Program",
+    "source": "Synthesized FM",
+    "duration": 0.18,
+    "rms": 0.0317,
+    "peak": 0.1307
+  },
+  {
+    "file": "ryb_menu_cmd.wav",
+    "event": "Menu Command",
+    "source": "Synthesized FM",
+    "duration": 0.08,
+    "rms": 0.0317,
+    "peak": 0.1315
+  }
+]

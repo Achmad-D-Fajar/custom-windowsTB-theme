@@ -1,0 +1,94 @@
+{
+  "name": "Throwback RYB 85",
+  "source_wallpaper": "02 micros_1985_wallpapers_final_floppydisks.jpg",
+  "target_os": "Windows 11 Home (Build 26300)",
+  "tokens": {
+    "canvas_deep": {
+      "label": "Deep CRT Canvas",
+      "hex": "#061030",
+      "rgb": "6 16 48",
+      "oklch": "oklch(18.5% 0.068 264)",
+      "usage": "Contrast Window BG, Terminal BG, preview ground"
+    },
+    "surface_cobalt": {
+      "label": "Elevated Cobalt",
+      "hex": "#0B1B4D",
+      "rgb": "11 27 77",
+      "oklch": "oklch(24.5% 0.095 264)",
+      "usage": "Elevated wells, Contrast ButtonFace, menu surface"
+    },
+    "royal_cobalt": {
+      "label": "Royal Cobalt",
+      "hex": "#0031A7",
+      "rgb": "0 49 167",
+      "argb": "0XC40031A7",
+      "abgr": "0xFFA73100",
+      "oklch": "oklch(34.2% 0.185 262)",
+      "usage": "Solid taskbar, Start menu, and selection highlight (Hilight)"
+    },
+    "cobalt_rule": {
+      "label": "Cobalt Rule",
+      "hex": "#2A52C8",
+      "rgb": "42 82 200",
+      "oklch": "oklch(46.5% 0.168 263)",
+      "usage": "Contrast dividers, inactive borders, taskbar top rule"
+    },
+    "titlebar_crimson": {
+      "label": "Titlebar Crimson",
+      "hex": "#C8123B",
+      "rgb": "200 18 59",
+      "abgr": "0xFF3B12C8",
+      "oklch": "oklch(50.5% 0.205 17)",
+      "usage": "Active window titlebar & border (Aero DWM + Contrast ActiveTitle)"
+    },
+    "floppy_crimson": {
+      "label": "Floppy Crimson",
+      "hex": "#D80E3E",
+      "rgb": "216 14 62",
+      "oklch": "oklch(53.2% 0.214 17)",
+      "usage": "CRT titlebar accent, Help/No/Pen cursors, Red folder, Terminal ANSI Red"
+    },
+    "floppy_amber": {
+      "label": "Floppy Amber Gold",
+      "hex": "#F5C368",
+      "rgb": "245 195 104",
+      "oklch": "oklch(83.5% 0.128 79)",
+      "usage": "Primary UI signal, Contrast active window frame & button text, User folder, Amber folder"
+    },
+    "hyperlink_gold": {
+      "label": "Warm Canary Gold",
+      "hex": "#FFD447",
+      "rgb": "255 212 71",
+      "oklch": "oklch(87.8% 0.158 92)",
+      "usage": "Aero dark hyperlinks & high-contrast gold accent"
+    },
+    "floppy_cyan": {
+      "label": "Floppy Electric Cyan",
+      "hex": "#00B0EC",
+      "rgb": "0 176 236",
+      "oklch": "oklch(70.5% 0.155 229)",
+      "usage": "Flat Contrast hyperlinks (HotTrackingColor), Network, Recycle arrows, resize cursors, Cyan folder, Terminal ANSI Cyan"
+    },
+    "ink_paper": {
+      "label": "Warm Paper Ink",
+      "hex": "#F4F2E8",
+      "rgb": "244 242 232",
+      "oklch": "oklch(95.8% 0.015 95)",
+      "usage": "Primary light text on dark cobalt, cursor arrow fill"
+    },
+    "ink_muted": {
+      "label": "Cobalt Mist Ink",
+      "hex": "#9EB4E8",
+      "rgb": "158 180 232",
+      "oklch": "oklch(77.2% 0.072 263)",
+      "usage": "Secondary metadata and captions on dark cobalt"
+    },
+    "ink_outline": {
+      "label": "Outline Ink",
+      "hex": "#060A18",
+      "rgb": "6 10 24",
+      "oklch": "oklch(14.0% 0.032 264)",
+      "usage": "Bold 80s outlines on every cursor and desktop icon"
+    }
+  }
+}

@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Throwback RYB 85: Theme Preview</title>
+  <meta name="description" content="Interactive local preview for the Throwback RYB 85 native Windows 11 theme palette, wallpapers, cursors, icons, and sounds.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@400;600&family=League+Spartan:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-nav">
+    <div class="container site-nav__inner">
+      <a class="wordmark" href="#top" aria-label="Throwback RYB 85 home">Throwback RYB 85</a>
+      <nav aria-label="Preview sections">
+        <ul class="nav-links">
+          <li><a href="#palette">Palette</a></li>
+          <li><a href="#wallpapers">Wallpapers</a></li>
+          <li><a href="#cursors">Cursors</a></li>
+          <li><a href="#icons">Icons</a></li>
+          <li><a href="#sounds">Sounds</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero__grid">
+        <div class="hero__copy">
+          <h1 class="hero__title" id="hero-title">Throwback RYB 85</h1>
+          <p class="hero__lede">Dark cobalt surfaces, 1985 floppy accents, and native assets ready to audition.</p>
+          <div class="hero__actions">
+            <a class="btn" href="#sounds">Audition sounds</a>
+            <a class="btn btn--quiet" href="#cursors">Test cursors</a>
+          </div>
+        </div>
+        <figure class="hero__media">
+          <img src="./assets/wallpapers/01_floppydisks.jpg" width="1280" height="720" fetchpriority="high" alt="Three dithered 5.25-inch floppy disks in crimson, amber gold, and electric cyan centered on royal cobalt blue">
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" id="palette" aria-labelledby="palette-title" data-mode="aero">
+      <div class="container">
+        <div class="section__head">
+          <div class="section__head-copy">
+            <h2 class="section__title" id="palette-title">Live Theme Preview</h2>
+            <p class="section__intro">Switch modes to compare taskbar, Explorer, selection, link, and terminal colors.</p>
+          </div>
+          <div class="seg-group" role="tablist" aria-label="Theme variant preview">
+            <button type="button" class="seg-btn" role="tab" id="tab-aero" aria-selected="true" data-mode-btn="aero">Aero Dark</button>
+            <button type="button" class="seg-btn" role="tab" id="tab-contrast" aria-selected="false" data-mode-btn="contrast">Flat Contrast</button>
+            <button type="button" class="seg-btn" role="tab" id="tab-light" aria-selected="false" data-mode-btn="light-apps">Light Apps</button>
+          </div>
+        </div>
+
+        <div class="sim-desktop" id="sim-desktop" aria-label="Interactive Windows color mockup">
+          <img class="sim-wallpaper" id="sim-wallpaper" src="./assets/wallpapers/01_floppydisks.jpg" alt="" aria-hidden="true">
+          <div class="sim-workspace">
+            <div class="sim-desk-icons" aria-label="Sample desktop icons">
+              <div class="sim-desk-item"><img src="./assets/icons/this_pc.png" width="36" height="36" alt=""><span>This PC</span></div>
+              <div class="sim-desk-item"><img src="./assets/icons/user_files.png" width="36" height="36" alt=""><span>User</span></div>
+              <div class="sim-desk-item"><img src="./assets/icons/network.png" width="36" height="36" alt=""><span>Network</span></div>
+              <div class="sim-desk-item"><img src="./assets/icons/recycle_full.png" width="36" height="36" alt=""><span>Recycle</span></div>
+            </div>
+
+            <div class="sim-app">
+              <div class="sim-app__head"><span>Explorer</span></div>
+              <div class="sim-app__body">
+                <div class="sim-list" role="listbox" aria-label="Sample rows">
+                  <button type="button" class="sim-row" role="option" aria-selected="true"><span>Projects</span></button>
+                  <button type="button" class="sim-row" role="option" aria-selected="false"><span>Notes.txt</span></button>
+                  <button type="button" class="sim-row" role="option" aria-selected="false"><span>Themes</span></button>
+                  <button type="button" class="sim-row" role="option" aria-selected="false" disabled><span>Disabled</span></button>
+                </div>
+                <div class="sim-app__foot">
+                  <button type="button" class="sim-link" id="sim-link">Color settings</button>
+                  <button type="button" class="sim-btn" id="sim-apply">Apply</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="sim-term">
+              <div class="sim-term__head"><span>PowerShell</span></div>
+              <pre class="sim-term__body">PS C:\&gt; <span class="ansi-cyan">theme apply</span>
+<span class="ansi-crimson">titlebar</span> #C8123B
+<span class="ansi-amber">taskbar</span>  #0031A7
+<span class="ansi-cyan">select</span>   #0031A7</pre>
+            </div>
+          </div>
+
+          <div class="sim-taskbar">
+            <div class="sim-taskbar__left">
+              <span class="sim-start" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              <span class="sim-pin">Explorer</span>
+            </div>
+            <span class="sim-clock">00:15</span>
+          </div>
+        </div>
+        <p class="mode-note" id="mode-note">Crimson active titlebar, cobalt taskbar, cobalt selection. Click rows to test.</p>
+
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Role</th>
+                <th scope="col">Hex</th>
+                <th scope="col">RGB</th>
+                <th scope="col">DWORD</th>
+                <th scope="col">Use</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="swatch swatch--canvas" aria-hidden="true"></span>CRT Canvas</td>
+                <td class="code-cell">#061030</td>
+                <td class="code-cell">6 16 48</td>
+                <td class="code-cell">-</td>
+                <td>Window ground, terminal</td>
+              </tr>
+              <tr>
+                <td><span class="swatch swatch--surface" aria-hidden="true"></span>Panel Cobalt</td>
+                <td class="code-cell">#0B1B4D</td>
+                <td class="code-cell">11 27 77</td>
+                <td class="code-cell">-</td>
+                <td>Buttons, menus, wells</td>
+              </tr>
+              <tr>
+                <td><span class="swatch swatch--cobalt" aria-hidden="true"></span>Royal Cobalt</td>
+                <td class="code-cell">#0031A7</td>
+                <td class="code-cell">0 49 167</td>
+                <td class="code-cell">0XC40031A7</td>
+                <td>Taskbar, Start, selection</td>
+              </tr>
+              <tr>
+                <td><span class="swatch swatch--crimson" aria-hidden="true"></span>Crimson</td>
+                <td class="code-cell">#C8123B</td>
+                <td class="code-cell">200 18 59</td>
+                <td class="code-cell">0xFF3B12C8</td>
+                <td>Active titlebar, border, icons</td>
+              </tr>
+              <tr>
+                <td><span class="swatch swatch--amber" aria-hidden="true"></span>Amber Gold</td>
+                <td class="code-cell">#F5C368</td>
+                <td class="code-cell">245 195 104</td>
+                <td class="code-cell">-</td>
+                <td>Signal, frames, folder</td>
+              </tr>
+              <tr>
+                <td><span class="swatch swatch--hyperlink" aria-hidden="true"></span>Canary Link</td>
+                <td class="code-cell">#FFD447</td>
+                <td class="code-cell">255 212 71</td>
+                <td class="code-cell">-</td>
+                <td>Aero links</td>
+              </tr>
+              <tr>
+                <td><span class="swatch swatch--cyan" aria-hidden="true"></span>Electric Cyan</td>
+                <td class="code-cell">#00B0EC</td>
+                <td class="code-cell">0 176 236</td>
+                <td class="code-cell">-</td>
+                <td>Contrast link, resize</td>
+              </tr>
+              <tr>
+                <td><span class="swatch swatch--paper" aria-hidden="true"></span>Warm Paper</td>
+                <td class="code-cell">#F4F2E8</td>
+                <td class="code-cell">244 242 232</td>
+                <td class="code-cell">-</td>
+                <td>Text, arrow pointer</td>
+              </tr>
+              <tr>
+                <td><span class="swatch swatch--outline" aria-hidden="true"></span>Outline Ink</td>
+                <td class="code-cell">#060A18</td>
+                <td class="code-cell">6 10 24</td>
+                <td class="code-cell">-</td>
+                <td>Cursor and icon borders</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="wallpapers" aria-labelledby="wallpapers-title">
+      <div class="container">
+        <div class="section__head">
+          <div class="section__head-copy">
+            <h2 class="section__title" id="wallpapers-title">Five Wallpapers</h2>
+            <p class="section__intro">Click any frame to inspect it. Stage 2 keeps 3840 by 2160 originals.</p>
+          </div>
+        </div>
+
+        <figure class="wallpaper-stage">
+          <img id="wp-main-img" src="./assets/wallpapers/01_floppydisks.jpg" width="1280" height="720" alt="Three dithered 5.25-inch floppy disks in crimson, amber gold, and electric cyan on royal cobalt blue">
+          <figcaption class="wallpaper-caption">
+            <span id="wp-main-title">01 Three Floppies (Lead)</span>
+            <span class="code-cell" id="wp-main-file">01_floppydisks.jpg</span>
+          </figcaption>
+        </figure>
+
+        <div class="wallpaper-rail" role="group" aria-label="Choose wallpaper preview">
+          <button type="button" class="wp-thumb" aria-pressed="true" data-wp-src="./assets/wallpapers/01_floppydisks.jpg" data-wp-title="01 Three Floppies (Lead)" data-wp-file="01_floppydisks.jpg" data-wp-alt="Three dithered 5.25-inch floppy disks in crimson, amber gold, and electric cyan on royal cobalt blue">
+            <img src="./assets/wallpapers/01_floppydisks.jpg" width="320" height="180" alt="">
+            <span>01 Floppies</span>
+          </button>
+          <button type="button" class="wp-thumb" aria-pressed="false" data-wp-src="./assets/wallpapers/02_computer.jpg" data-wp-title="02 1985 Computer" data-wp-file="02_computer.jpg" data-wp-alt="Illustrated 1985 desktop computer with red monitor bezel and purple base on yellow and green ground">
+            <img src="./assets/wallpapers/02_computer.jpg" width="320" height="180" alt="">
+            <span>02 Computer</span>
+          </button>
+          <button type="button" class="wp-thumb" aria-pressed="false" data-wp-src="./assets/wallpapers/03_pattern.jpg" data-wp-title="03 Geometric Floppy Grid" data-wp-file="03_pattern.jpg" data-wp-alt="Repeating retro blue geometric pattern with pink floppy disks, striped circles, and teal triangles">
+            <img src="./assets/wallpapers/03_pattern.jpg" width="320" height="180" alt="">
+            <span>03 Pattern</span>
+          </button>
+          <button type="button" class="wp-thumb" aria-pressed="false" data-wp-src="./assets/wallpapers/04_interface.jpg" data-wp-title="04 Interface Blocks" data-wp-file="04_interface.jpg" data-wp-alt="Bold color-blocked geometric grid in violet, bright yellow, mint green, red, and cyan">
+            <img src="./assets/wallpapers/04_interface.jpg" width="320" height="180" alt="">
+            <span>04 Interface</span>
+          </button>
+          <button type="button" class="wp-thumb" aria-pressed="false" data-wp-src="./assets/wallpapers/05_logopattern.jpg" data-wp-title="05 Striped-O Repeat" data-wp-file="05_logopattern.jpg" data-wp-alt="Tiled striped circle pattern in light periwinkle over bright electric violet-blue">
+            <img src="./assets/wallpapers/05_logopattern.jpg" width="320" height="180" alt="">
+            <span>05 Logo Repeat</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="cursors" aria-labelledby="cursors-title">
+      <div class="container">
+        <div class="section__head">
+          <div class="section__head-copy">
+            <h2 class="section__title" id="cursors-title">Fifteen Cursors and Pad</h2>
+            <p class="section__intro">Classic Windows 98 pixel cursors accented in the Throwback RYB palette.</p>
+          </div>
+          <div class="cursor-toolbar">
+            <button type="button" class="btn btn--quiet btn--small" id="toggle-anim" aria-pressed="false">Pause animations</button>
+          </div>
+        </div>
+
+        <div class="cursor-pad-layout">
+          <div class="cursor-pad" id="cursor-pad" data-backdrop="dark">
+            <div>
+              <p class="cursor-pad__title" id="pad-role">Normal Select</p>
+              <p class="cursor-pad__meta" id="pad-meta">Move your mouse inside this pad to test ryb_arrow (hotspot 2, 4).</p>
+            </div>
+            <div class="cursor-pad__controls">
+              <button type="button" class="seg-btn" aria-pressed="true" data-pad-bg="dark">Dark surface</button>
+              <button type="button" class="seg-btn" aria-pressed="false" data-pad-bg="light">Light surface</button>
+            </div>
+          </div>
+
+          <div class="cursor-grid" id="cursor-grid" aria-label="Cursor specimen picker">
+            <button type="button" class="cursor-card" aria-pressed="true" data-cursor="ryb_arrow" data-role="Normal Select" data-hx="2" data-hy="4">
+              <img src="./assets/cursors/ryb_arrow.png" width="56" height="56" alt="">
+              <span class="cursor-card__role">Normal</span>
+            </button>
+            <button type="button" class="cursor-card" aria-pressed="false" data-cursor="ryb_hand" data-role="Link Select" data-hx="6" data-hy="1">
+              <img src="./assets/cursors/ryb_hand.png" width="56" height="56" alt="">
+              <span class="cursor-card__role">Link</span>
+            </button>
+            <button type="button" class="cursor-card" aria-pressed="false" data-cursor="ryb_ibeam" data-role="Text Select" data-hx="15" data-hy="15">
+              <img src="./assets/cursors/ryb_ibeam.png" width="56" height="56" alt="">
+              <span class="cursor-card__role">Text</span>
+            </button>
+            <button type="button" class="cursor-card" aria-pressed="false" data-cursor="ryb_working" data-role="Working in Background" data-hx="2" data-hy="4" data-anim="true">
+              <img src="./assets/cursors/ryb_working.gif" data-static="./assets/cursors/ryb_working.png" data-gif="./assets/cursors/ryb_working.gif" width="56" height="56" alt="">
+              <span class="cursor-card__role">Working</span>
+            </button>
+            <button type="button" class="cursor-card" aria-pressed="false" data-cursor="ryb_busy" data-role="Busy" data-hx="16" data-hy="16" data-anim="true">
+              <img src="./assets/cursors/ryb_busy.gif" data-static="./assets/cursors/ryb_busy.png" data-gif="./assets/cursors/ryb_busy.gif" width="56" height="56" alt="">
+              <span class="cursor-card__role">Busy</span>
+            </button>
+            <button type="button" class="cursor-card" aria-pressed="false" data-cursor="ryb_help" data-role="Help Select" data-hx="2" data-hy="4">
+              <img src="./assets/cursors/ryb_help.png" width="56" height="56" alt="">
+              <span class="cursor-card__role">Help</span>
+            </button>
+            <button type="button" class="cursor-card" aria-pressed="false" data-cursor="ryb_no" data-role="Unavailable" data-hx="16" data-hy="15">
+              <img src="./assets/cursors/ryb_no.png" width="56" height="56" alt="">
+              <span class="cursor-card__role">Unavailable</span>
+            </button>
+            <button type="button" class="cursor-card" aria-pressed="false" data-cursor="ryb_cross" data-role="Precision Select" data-hx="15" data-hy="15">
+              <img src="./assets/cursors/ryb_cross.png" width="56" height="56" alt="">
+              <span class="cursor-card__role">Precision</span>
+            </button>
+            <button type="button" class="cursor-card" aria-pressed="false" data-cursor="ryb_ns" data-role="Vertical Resize" data-hx="16" data-hy="16">
+              <img src="./assets/cursors/ryb_ns.png" width="56" height="56" alt="">
+              <span class="cursor-card__role">Resize N/S</span>
+            </button>
+            <button type="button" class="cursor-card" aria-pressed="false" data-cursor="ryb_ew" data-role="Horizontal Resize" data-hx="16" data-hy="16">
+              <img src="./assets/cursors/ryb_ew.png" width="56" height="56" alt="">
+              <span class="cursor-card__role">Resize E/W</span>
+            </button>
+            <button type="button" class="cursor-card" aria-pressed="false" data-cursor="ryb_nwse" data-role="Diagonal Resize 1" data-hx="16" data-hy="16">
+              <img src="./assets/cursors/ryb_nwse.png" width="56" height="56" alt="">
+              <span class="cursor-card__role">Diagonal 1</span>
+            </button>
+            <button type="button" class="cursor-card" aria-pressed="false" data-cursor="ryb_nesw" data-role="Diagonal Resize 2" data-hx="16" data-hy="16">
+              <img src="./assets/cursors/ryb_nesw.png" width="56" height="56" alt="">
+              <span class="cursor-card__role">Diagonal 2</span>
+            </button>
+            <button type="button" class="cursor-card" aria-pressed="false" data-cursor="ryb_move" data-role="Move" data-hx="16" data-hy="16">
+              <img src="./assets/cursors/ryb_move.png" width="56" height="56" alt="">
+              <span class="cursor-card__role">Move</span>
+            </button>
+            <button type="button" class="cursor-card" aria-pressed="false" data-cursor="ryb_up" data-role="Alternate Select" data-hx="16" data-hy="5">
+              <img src="./assets/cursors/ryb_up.png" width="56" height="56" alt="">
+              <span class="cursor-card__role">Up Arrow</span>
+            </button>
+            <button type="button" class="cursor-card" aria-pressed="false" data-cursor="ryb_pen" data-role="Handwriting" data-hx="3" data-hy="4">
+              <img src="./assets/cursors/ryb_pen.png" width="56" height="56" alt="">
+              <span class="cursor-card__role">Pen</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="icons" aria-labelledby="icons-title" data-icon-backdrop="dark">
+      <div class="container">
+        <div class="section__head">
+          <div class="section__head-copy">
+            <h2 class="section__title" id="icons-title">Eight Desktop and Folder Icons</h2>
+            <p class="section__intro">Classic Windows 98 icons remapped to the Throwback RYB palette.</p>
+          </div>
+          <div class="seg-group" role="group" aria-label="Icon preview backdrop">
+            <button type="button" class="seg-btn" aria-pressed="true" data-icon-bg="dark">Dark backdrop</button>
+            <button type="button" class="seg-btn" aria-pressed="false" data-icon-bg="light">Light backdrop</button>
+          </div>
+        </div>
+
+        <div class="icon-grid">
+          <figure class="icon-tile">
+            <img src="./assets/icons/this_pc.png" width="112" height="112" alt="Classic Windows 98 computer icon remapped with a royal cobalt screen, crimson titlebar, cyan accent, and amber LED">
+            <figcaption><span class="icon-tile__name">This PC</span><span class="icon-tile__cat">Desktop CLSID</span></figcaption>
+          </figure>
+          <figure class="icon-tile">
+            <img src="./assets/icons/user_files.png" width="112" height="112" alt="Classic Windows 98 open amber folder icon holding a royal cobalt and cyan document">
+            <figcaption><span class="icon-tile__name">User Files</span><span class="icon-tile__cat">Desktop CLSID</span></figcaption>
+          </figure>
+          <figure class="icon-tile">
+            <img src="./assets/icons/network.png" width="112" height="112" alt="Classic Windows 98 dual-PC network icon with royal cobalt screens, crimson LEDs, and amber hub">
+            <figcaption><span class="icon-tile__name">Network</span><span class="icon-tile__cat">Desktop CLSID</span></figcaption>
+          </figure>
+          <figure class="icon-tile">
+            <img src="./assets/icons/recycle_empty.png" width="112" height="112" alt="Classic Windows 98 empty recycle bin icon with electric cyan arrows">
+            <figcaption><span class="icon-tile__name">Recycle Bin (Empty)</span><span class="icon-tile__cat">Desktop CLSID</span></figcaption>
+          </figure>
+          <figure class="icon-tile">
+            <img src="./assets/icons/recycle_full.png" width="112" height="112" alt="Classic Windows 98 full recycle bin icon with electric cyan arrows and amber and crimson paper accents">
+            <figcaption><span class="icon-tile__name">Recycle Bin (Full)</span><span class="icon-tile__cat">Desktop CLSID</span></figcaption>
+          </figure>
+          <figure class="icon-tile">
+            <img src="./assets/icons/folder_red.png" width="112" height="112" alt="Classic Windows 98 closed folder icon in dithered floppy crimson">
+            <figcaption><span class="icon-tile__name">Crimson Folder</span><span class="icon-tile__cat">Optional folder</span></figcaption>
+          </figure>
+          <figure class="icon-tile">
+            <img src="./assets/icons/folder_amber.png" width="112" height="112" alt="Classic Windows 98 closed folder icon in dithered amber gold">
+            <figcaption><span class="icon-tile__name">Amber Folder</span><span class="icon-tile__cat">Optional folder</span></figcaption>
+          </figure>
+          <figure class="icon-tile">
+            <img src="./assets/icons/folder_cyan.png" width="112" height="112" alt="Classic Windows 98 closed folder icon in dithered electric cyan">
+            <figcaption><span class="icon-tile__name">Cyan Folder</span><span class="icon-tile__cat">Optional folder</span></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="sounds" aria-labelledby="sounds-title">
+      <div class="container">
+        <div class="section__head">
+          <div class="section__head-copy">
+            <h2 class="section__title" id="sounds-title">Fourteen Sound Events</h2>
+            <p class="section__intro">Five Windows T plus nine FM cues.</p>
+          </div>
+        </div>
+
+        <p class="sound-status" id="sound-status" role="status" aria-live="polite">Click Play to audition any cue.</p>
+
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Event</th>
+                <th scope="col">Source</th>
+                <th scope="col">Time</th>
+                <th scope="col">File</th>
+                <th scope="col">Play</th>
+              </tr>
+            </thead>
+            <tbody id="sounds-tbody">
+              <tr><td>Startup</td><td>Windows T</td><td class="num">1.62 s</td><td class="code-cell">s_31_startup_version.wav</td><td><button type="button" class="sound-btn" aria-pressed="false" data-wav="s_31_startup_version.wav" data-event="Startup">Play</button></td></tr>
+              <tr><td>Original Ding</td><td>Windows T</td><td class="num">0.40 s</td><td class="code-cell">s_ding2.wav</td><td><button type="button" class="sound-btn" aria-pressed="false" data-wav="s_ding2.wav" data-event="Original Ding">Play</button></td></tr>
+              <tr><td>Mail</td><td>Windows T</td><td class="num">0.41 s</td><td class="code-cell">s_windows_default2.wav</td><td><button type="button" class="sound-btn" aria-pressed="false" data-wav="s_windows_default2.wav" data-event="Mail">Play</button></td></tr>
+              <tr><td>Error</td><td>Windows T</td><td class="num">0.48 s</td><td class="code-cell">s_windows_pop-up_blocked2.wav</td><td><button type="button" class="sound-btn" aria-pressed="false" data-wav="s_windows_pop-up_blocked2.wav" data-event="Error">Play</button></td></tr>
+              <tr><td>UAC</td><td>Windows T</td><td class="num">0.88 s</td><td class="code-cell">s_windows_restore2.wav</td><td><button type="button" class="sound-btn" aria-pressed="false" data-wav="s_windows_restore2.wav" data-event="UAC">Play</button></td></tr>
+              <tr><td>Notify</td><td>FM</td><td class="num">0.36 s</td><td class="code-cell">ryb_notify.wav</td><td><button type="button" class="sound-btn" aria-pressed="false" data-wav="ryb_notify.wav" data-event="Notify">Play</button></td></tr>
+              <tr><td>USB In</td><td>FM</td><td class="num">0.32 s</td><td class="code-cell">ryb_usb_in.wav</td><td><button type="button" class="sound-btn" aria-pressed="false" data-wav="ryb_usb_in.wav" data-event="USB In">Play</button></td></tr>
+              <tr><td>USB Out</td><td>FM</td><td class="num">0.32 s</td><td class="code-cell">ryb_usb_out.wav</td><td><button type="button" class="sound-btn" aria-pressed="false" data-wav="ryb_usb_out.wav" data-event="USB Out">Play</button></td></tr>
+              <tr><td>Empty Bin</td><td>FM</td><td class="num">0.42 s</td><td class="code-cell">ryb_recycle.wav</td><td><button type="button" class="sound-btn" aria-pressed="false" data-wav="ryb_recycle.wav" data-event="Empty Bin">Play</button></td></tr>
+              <tr><td>Minimize</td><td>FM</td><td class="num">0.16 s</td><td class="code-cell">ryb_minimize.wav</td><td><button type="button" class="sound-btn" aria-pressed="false" data-wav="ryb_minimize.wav" data-event="Minimize">Play</button></td></tr>
+              <tr><td>Maximize</td><td>FM</td><td class="num">0.16 s</td><td class="code-cell">ryb_maximize.wav</td><td><button type="button" class="sound-btn" aria-pressed="false" data-wav="ryb_maximize.wav" data-event="Maximize">Play</button></td></tr>
+              <tr><td>Open</td><td>FM</td><td class="num">0.18 s</td><td class="code-cell">ryb_open.wav</td><td><button type="button" class="sound-btn" aria-pressed="false" data-wav="ryb_open.wav" data-event="Open">Play</button></td></tr>
+              <tr><td>Close</td><td>FM</td><td class="num">0.18 s</td><td class="code-cell">ryb_close.wav</td><td><button type="button" class="sound-btn" aria-pressed="false" data-wav="ryb_close.wav" data-event="Close">Play</button></td></tr>
+              <tr><td>Menu Tap</td><td>FM</td><td class="num">0.08 s</td><td class="code-cell">ryb_menu_cmd.wav</td><td><button type="button" class="sound-btn" aria-pressed="false" data-wav="ryb_menu_cmd.wav" data-event="Menu Tap">Play</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__grid">
+      <div>
+        <p class="site-footer__brand">Throwback RYB 85</p>
+        <p class="site-footer__meta">Stage 1 preview. Windows settings stay untouched.</p>
+      </div>
+      <ul class="footer-list">
+        <li>Palette: <code>palette.json</code></li>
+        <li>Target: Windows 11 (26300)</li>
+        <li>Stage 2: <code>.theme</code>, <code>.deskthemepack</code></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+; Throwback RYB 85 — Native Windows 11 Theme
+
+[Theme]
+DisplayName=Throwback RYB 85 Dark
+ThemeId={D606356D-5DE9-5691-B14E-DA481F4B8FBD}
+
+; Computer
+[CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\DefaultIcon]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Icons\this_pc.ico,0
+
+; UsersFiles
+[CLSID\{59031A47-3F72-44A7-89C5-5595FE6B30EE}\DefaultIcon]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Icons\user_files.ico,0
+
+; Network
+[CLSID\{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}\DefaultIcon]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Icons\network.ico,0
+
+; Recycle Bin
+[CLSID\{645FF040-5081-101B-9F08-00AA002F954E}\DefaultIcon]
+Full=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Icons\recycle_full.ico,0
+Empty=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Icons\recycle_empty.ico,0
+
+[Control Panel\Cursors]
+Arrow=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Cursors\ryb_arrow.cur
+Help=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Cursors\ryb_help.cur
+AppStarting=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Cursors\ryb_working.ani
+Wait=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Cursors\ryb_busy.ani
+NWPen=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Cursors\ryb_pen.cur
+No=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Cursors\ryb_no.cur
+SizeNS=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Cursors\ryb_ns.cur
+SizeWE=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Cursors\ryb_ew.cur
+Crosshair=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Cursors\ryb_cross.cur
+IBeam=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Cursors\ryb_ibeam.cur
+SizeNWSE=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Cursors\ryb_nwse.cur
+SizeNESW=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Cursors\ryb_nesw.cur
+SizeAll=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Cursors\ryb_move.cur
+UpArrow=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Cursors\ryb_up.cur
+Hand=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Cursors\ryb_hand.cur
+DefaultValue=Throwback RYB 85
+
+[Control Panel\Desktop]
+Wallpaper=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\DesktopBackground\01_floppydisks.jpg
+Pattern=
+MultimonBackgrounds=0
+PicturePosition=4
+
+[VisualStyles]
+Path=%SystemRoot%\resources\themes\Aero\Aero.msstyles
+ColorStyle=NormalColor
+Size=NormalSize
+AutoColorization=0
+ColorizationColor=0XC40031A7
+VisualStyleVersion=10
+AppMode=Dark
+SystemMode=Dark
+
+[boot]
+SCRNSAVE.EXE=
+
+[MasterThemeSelector]
+MTSM=RJSPBS
+
+[Sounds]
+SchemeName=Throwback RYB 85
+
+[AppEvents\Schemes\Apps\.Default\.Default]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\s_windows_default2.wav
+[AppEvents\Schemes\Apps\.Default\ChangeTheme]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\s_31_startup_version.wav
+[AppEvents\Schemes\Apps\.Default\CriticalBatteryAlarm]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\s_windows_pop-up_blocked2.wav
+[AppEvents\Schemes\Apps\.Default\LowBatteryAlarm]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_notify.wav
+[AppEvents\Schemes\Apps\.Default\DeviceConnect]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_usb_in.wav
+[AppEvents\Schemes\Apps\.Default\DeviceDisconnect]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_usb_out.wav
+[AppEvents\Schemes\Apps\.Default\MailBeep]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\s_ding2.wav
+[AppEvents\Schemes\Apps\.Default\SystemAsterisk]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_notify.wav
+[AppEvents\Schemes\Apps\.Default\SystemExclamation]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\s_windows_pop-up_blocked2.wav
+[AppEvents\Schemes\Apps\.Default\SystemHand]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\s_windows_pop-up_blocked2.wav
+[AppEvents\Schemes\Apps\.Default\SystemNotification]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_notify.wav
+[AppEvents\Schemes\Apps\.Default\WindowsUAC]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\s_windows_restore2.wav
+[AppEvents\Schemes\Apps\.Default\Minimize]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_minimize.wav
+[AppEvents\Schemes\Apps\.Default\Maximize]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_maximize.wav
+[AppEvents\Schemes\Apps\.Default\Open]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_open.wav
+[AppEvents\Schemes\Apps\.Default\Close]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_close.wav
+[AppEvents\Schemes\Apps\.Default\MenuCommand]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_menu_cmd.wav
+[AppEvents\Schemes\Apps\Explorer\EmptyRecycleBin]
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_recycle.wav
+
+[Slideshow]
+ImagesRootPath=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\DesktopBackground
+Interval=600000
+Shuffle=0

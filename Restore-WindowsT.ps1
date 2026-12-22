@@ -30,6 +30,11 @@ if (Test-Path $SnapshotPath) {
                 Set-ItemProperty -Path $DwmKey -Name $prop -Value ([int64]$val) -Type DWord
             }
         }
+        if ($snap.DWM.PSObject.Properties["AccentColorInactive"] -and $null -ne $snap.DWM.AccentColorInactive) {
+            Set-ItemProperty -Path $DwmKey -Name "AccentColorInactive" -Value ([int64]$snap.DWM.AccentColorInactive) -Type DWord
+        } else {
+            Remove-ItemProperty -Path $DwmKey -Name "AccentColorInactive" -ErrorAction SilentlyContinue
+        }
     }
 
     if ($snap.Accent) {
@@ -72,6 +77,20 @@ if ((Test-Path $TermBackupPath) -and $TermSettings) {
 if (Test-Path $restoreTheme) {
     Start-Process -FilePath $restoreTheme
     Start-Sleep -Seconds 2
+    if (-not ([System.Management.Automation.PSTypeName]"ThrowbackRybWin32Restore").Type) {
+        Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public static class ThrowbackRybWin32Restore {
+    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
+    public static extern IntPtr SendMessageTimeout(
+        IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam,
+        uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
+}
+"@
+    }
+    $res = [UIntPtr]::Zero
+    [ThrowbackRybWin32Restore]::SendMessageTimeout([IntPtr]0xffff, 0x001A, [UIntPtr]::Zero, "ImmersiveColorSet", 0x0002, 2000, [ref]$res) | Out-Null
     RUNDLL32.EXE user32.dll,UpdatePerUserSystemParameters 1, True | Out-Null
     Write-Output "Restored theme: $restoreTheme"
 } else {

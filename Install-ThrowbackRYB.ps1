@@ -63,6 +63,7 @@ if (-not (Test-Path $SnapshotPath)) {
         }
         DWM = [ordered]@{
             AccentColor = $dwmProps.AccentColor
+            AccentColorInactive = $dwmProps.AccentColorInactive
             ColorPrevalence = $dwmProps.ColorPrevalence
             EnableWindowColorization = $dwmProps.EnableWindowColorization
         }
@@ -93,37 +94,7 @@ Copy-Item -Path $DarkThemeSrc -Destination $DarkThemeDst -Force
 Copy-Item -Path $ContrastThemeSrc -Destination $ContrastThemeDst -Force
 Write-Output "Installed assets and both .theme files to $ThemesDir"
 
-# 3. Apply Windows 11 personalization (Solid Cobalt taskbar + Crimson active titlebars)
-New-Item -Path $PersKey -Force | Out-Null
-New-Item -Path $DwmKey -Force | Out-Null
-New-Item -Path $AccentKey -Force | Out-Null
-
-$appsLight = if ($LightApps) { 1 } else { 0 }
-Set-ItemProperty -Path $PersKey -Name "SystemUsesLightTheme" -Value 0 -Type DWord
-Set-ItemProperty -Path $PersKey -Name "AppsUseLightTheme" -Value $appsLight -Type DWord
-Set-ItemProperty -Path $PersKey -Name "EnableTransparency" -Value 0 -Type DWord
-Set-ItemProperty -Path $PersKey -Name "ColorPrevalence" -Value 1 -Type DWord
-
-# Titlebar Crimson (#C8123B -> ABGR 0xFF3B12C8) for active titlebars/borders
-Set-ItemProperty -Path $DwmKey -Name "ColorPrevalence" -Value 1 -Type DWord
-Set-ItemProperty -Path $DwmKey -Name "AccentColor" -Value 0xFF3B12C8 -Type DWord
-
-# Royal Cobalt (#0031A7 -> ABGR 0xFFA73100) for Start/taskbar accent menu & palette
-Set-ItemProperty -Path $AccentKey -Name "AccentColorMenu" -Value 0xFFA73100 -Type DWord
-Set-ItemProperty -Path $AccentKey -Name "StartColorMenu" -Value 0xFFA73100 -Type DWord
-[byte[]]$cobaltPalette = @(
-    0x78, 0x9C, 0xF0, 0x00,  # brightest
-    0x4B, 0x78, 0xE8, 0x00,
-    0x2A, 0x52, 0xC8, 0x00,
-    0x00, 0x31, 0xA7, 0x00,  # primary Royal Cobalt
-    0x0B, 0x24, 0x80, 0x00,
-    0x0B, 0x1B, 0x4D, 0x00,
-    0x06, 0x10, 0x30, 0x00,
-    0x06, 0x0A, 0x18, 0x00   # darkest
-)
-Set-ItemProperty -Path $AccentKey -Name "AccentPalette" -Value $cobaltPalette -Type Binary
-
-# 4. Merge Windows Terminal config safely without wiping user profiles or keybindings
+# 3. Merge Windows Terminal config safely without wiping user profiles or keybindings
 if (-not $SkipTerminal -and $TermSettings) {
     $snippetPath = Join-Path $Dist "terminal-throwback-ryb.json"
     if (Test-Path $snippetPath) {
@@ -162,10 +133,64 @@ if (-not $SkipTerminal -and $TermSettings) {
     Write-Output "Skipped Windows Terminal merge (-SkipTerminal)"
 }
 
-# 5. Activate selected .theme file and refresh user parameters
+# 4. Activate selected .theme file FIRST so ThemeUI cannot overwrite DWM/Accent colors below
 $targetTheme = if ($Variant -eq "Contrast") { $ContrastThemeDst } else { $DarkThemeDst }
 Start-Process -FilePath $targetTheme
-Start-Sleep -Seconds 2
+Start-Sleep -Seconds 3
+
+# 5. Apply Windows 11 personalization AFTER theme activation
+#    (Solid Cobalt taskbar + Crimson active titlebar + Panel Cobalt inactive window border)
+New-Item -Path $PersKey -Force | Out-Null
+New-Item -Path $DwmKey -Force | Out-Null
+New-Item -Path $AccentKey -Force | Out-Null
+
+$appsLight = if ($LightApps) { 1 } else { 0 }
+Set-ItemProperty -Path $PersKey -Name "SystemUsesLightTheme" -Value 0 -Type DWord
+Set-ItemProperty -Path $PersKey -Name "AppsUseLightTheme" -Value $appsLight -Type DWord
+Set-ItemProperty -Path $PersKey -Name "EnableTransparency" -Value 0 -Type DWord
+Set-ItemProperty -Path $PersKey -Name "ColorPrevalence" -Value 1 -Type DWord
+
+# Titlebar Crimson (#C8123B -> ABGR 0xFF3B12C8) for active titlebars/borders
+Set-ItemProperty -Path $DwmKey -Name "ColorPrevalence" -Value 1 -Type DWord
+Set-ItemProperty -Path $DwmKey -Name "AccentColor" -Value 0xFF3B12C8 -Type DWord
+# Panel Cobalt (#0B1B4D -> 0x00BBGGRR = 0x004D1B0B) for inactive/unselected window borders & titlebars
+Set-ItemProperty -Path $DwmKey -Name "AccentColorInactive" -Value 0x004D1B0B -Type DWord
+
+# Royal Cobalt (#0031A7 -> ABGR 0xFFA73100) for Start/taskbar accent menu & palette
+Set-ItemProperty -Path $AccentKey -Name "AccentColorMenu" -Value 0xFFA73100 -Type DWord
+Set-ItemProperty -Path $AccentKey -Name "StartColorMenu" -Value 0xFFA73100 -Type DWord
+[byte[]]$cobaltPalette = @(
+    0x78, 0x9C, 0xF0, 0x00,  # brightest
+    0x4B, 0x78, 0xE8, 0x00,
+    0x2A, 0x52, 0xC8, 0x00,
+    0x00, 0x31, 0xA7, 0x00,  # primary Royal Cobalt
+    0x0B, 0x24, 0x80, 0x00,
+    0x0B, 0x1B, 0x4D, 0x00,
+    0x06, 0x10, 0x30, 0x00,
+    0x06, 0x0A, 0x18, 0x00   # darkest
+)
+Set-ItemProperty -Path $AccentKey -Name "AccentPalette" -Value $cobaltPalette -Type Binary
+
+# 6. Broadcast DWM & ImmersiveColorSet updates so active/inactive window borders refresh immediately
+if (-not ([System.Management.Automation.PSTypeName]"ThrowbackRybWin32").Type) {
+    Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public static class ThrowbackRybWin32 {
+    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
+    public static extern IntPtr SendMessageTimeout(
+        IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam,
+        uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
+    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
+    public static extern IntPtr SendMessageTimeout(
+        IntPtr hWnd, uint Msg, UIntPtr wParam, IntPtr lParam,
+        uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
+}
+"@
+}
+$res = [UIntPtr]::Zero
+[ThrowbackRybWin32]::SendMessageTimeout([IntPtr]0xffff, 0x001A, [UIntPtr]::Zero, "ImmersiveColorSet", 0x0002, 2000, [ref]$res) | Out-Null
+[ThrowbackRybWin32]::SendMessageTimeout([IntPtr]0xffff, 0x0320, [UIntPtr]::Zero, [IntPtr]::Zero, 0x0002, 2000, [ref]$res) | Out-Null
 RUNDLL32.EXE user32.dll,UpdatePerUserSystemParameters 1, True | Out-Null
 
 Write-Output "Activated: $targetTheme"

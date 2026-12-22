@@ -5,12 +5,12 @@ A zero-third-party-software **Windows 11 native theme suite** inspired by the 19
 ## What's Included
 
 - **Dual Native `.theme` Files (`dist/`):**
-  - `Throwback RYB Dark.theme` — Daily-driver Aero Dark (`AppMode=Dark`, `SystemMode=Dark`, solid Royal Cobalt taskbar & Crimson active titlebars, normal app/web rendering)
+  - `Throwback RYB Dark.theme` — Daily-driver Aero Dark (`AppMode=Dark`, `SystemMode=Dark`, solid Royal Cobalt taskbar, Crimson active titlebars, and Panel Cobalt `#0B1B4D` inactive window borders via `AccentColorInactive`)
   - `Throwback RYB Contrast.theme` — Optional 80s Flat Contrast variant (`AeroLite.msstyles`, `HighContrast=1`) with exact RGB colors (deep `#061030` canvas, `#C8123B` crimson titlebars, `#0031A7` cobalt selections, `#F5C368` amber frames & button text, `#00B0EC` cyan hyperlinks)
-- **Portable Archive:** `dist/Throwback-RYB-Dark.deskthemepack` (`12.97 MB`, 37 bundled files — double-click to install on any Windows 10/11 PC)
+- **Portable Archive:** `dist/Throwback-RYB-Dark.deskthemepack` (`13.04 MB`, 37 bundled files — double-click to install on any Windows 10/11 PC)
 - **Windows Terminal:** `dist/terminal-throwback-ryb.json` (matching `Throwback RYB 85` color scheme, window/tab theme with `useMica: false`, `Cascadia Mono`)
 - **8 Multi-Size Icons (`16, 32, 48, 64, 128, 256` px):** Authentic Windows 98 icons remapped to the RYB palette with a tidied `+1px` `#060A18` exterior outline
-- **15 Multi-Size Sharp Pixel Cursors (`32, 48, 64, 80, 96, 128` px static; `32, 48, 64, 80, 96` px animated):** Crisp 1px `#060A18` outlines, uncompressed 32-bit BGRA DIBs with native `48×48` & `80×80` sizes (sharp scaling at `CursorBaseSize=80`), proportional hotspots, and **12-frame rotating hourglass animations** (`ryb_working.ani` & `ryb_busy.ani`)
+- **15 Native Multi-Resolution Sharp Cursors (`32, 48, 64, 80, 96, 128` px static; `32, 48, 64, 80, 96` px animated):** Rendered natively at every size with razor-sharp 1px pointer/arrow/pen tips, smooth true curves, safe canvas margins, uncompressed 32-bit BGRA DIBs, exact native hotspots, and **12-frame rotating hourglass animations** (`ryb_working.ani` & `ryb_busy.ani`)
 - **5 4K Wallpapers (`3840×2160`):** Slideshow starting on the 3-Floppy wallpaper
 - **Calm Sound Scheme (8 bundled WAVs, `44.1 kHz, 16-bit PCM`):** 7 quiet active cues (`ChangeTheme`, `MailBeep`, `SystemNotification`, `DeviceConnect`, `DeviceDisconnect`, `CriticalBatteryAlarm`/`SystemHand`, `WindowsUAC`, `EmptyRecycleBin`) with kept FM cues attenuated to `RMS=0.012` and noisy UI/window/menu events explicitly silenced
 - **Interactive Local Preview:** Open `preview/index.html` in your browser to test the live Aero Dark / Flat Contrast / Light Apps desktop simulator, wallpapers, cursor pad, icons, and soundboard
@@ -34,7 +34,7 @@ A zero-third-party-software **Windows 11 native theme suite** inspired by the 19
 | Role | Hex | Contrast RGB | Usage |
 | --- | --- | --- | --- |
 | Deep CRT Canvas | `#061030` | `6 16 48` | Window ground, Terminal BG |
-| Panel Cobalt | `#0B1B4D` | `11 27 77` | Elevated panels, buttons, menus |
+| Panel Cobalt | `#0B1B4D` | `11 27 77` | Elevated panels, buttons, menus, inactive window border (`AccentColorInactive`) |
 | Royal Cobalt | `#0031A7` | `0 49 167` | Solid taskbar, Start, selection highlight |
 | Cobalt Rule | `#2A52C8` | `42 82 200` | Inactive borders, inner dividers |
 | Titlebar Crimson | `#C8123B` | `200 18 59` | Active window titlebar & border |

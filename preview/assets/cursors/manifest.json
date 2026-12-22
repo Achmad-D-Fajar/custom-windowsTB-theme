@@ -3,8 +3,8 @@
     "name": "ryb_arrow",
     "role": "Normal Select",
     "hotspot": [
-      2,
-      4
+      3,
+      3
     ],
     "animated": false,
     "frames": 1,
@@ -16,8 +16,8 @@
     "name": "ryb_hand",
     "role": "Link Select",
     "hotspot": [
-      6,
-      0
+      12,
+      2
     ],
     "animated": false,
     "frames": 1,
@@ -29,8 +29,8 @@
     "name": "ryb_ibeam",
     "role": "Text Select",
     "hotspot": [
-      15,
-      15
+      16,
+      16
     ],
     "animated": false,
     "frames": 1,
@@ -43,7 +43,7 @@
     "role": "Working in Background",
     "hotspot": [
       2,
-      4
+      3
     ],
     "animated": true,
     "frames": 12,
@@ -69,7 +69,7 @@
     "role": "Help Select",
     "hotspot": [
       2,
-      4
+      3
     ],
     "animated": false,
     "frames": 1,
@@ -82,7 +82,7 @@
     "role": "Unavailable",
     "hotspot": [
       16,
-      15
+      16
     ],
     "animated": false,
     "frames": 1,
@@ -94,8 +94,8 @@
     "name": "ryb_cross",
     "role": "Precision Select",
     "hotspot": [
-      15,
-      15
+      16,
+      16
     ],
     "animated": false,
     "frames": 1,
@@ -173,7 +173,7 @@
     "role": "Alternate Select",
     "hotspot": [
       16,
-      5
+      4
     ],
     "animated": false,
     "frames": 1,
@@ -185,7 +185,7 @@
     "name": "ryb_pen",
     "role": "Handwriting",
     "hotspot": [
-      3,
+      4,
       4
     ],
     "animated": false,

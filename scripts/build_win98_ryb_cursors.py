@@ -1,16 +1,25 @@
-"""Build 15 authentic classic Windows 98-style pixel cursors from C:\\Windows\\Cursors.
+"""Build 15 native multi-resolution Throwback RYB 85 pixel cursors.
 
-Reads authentic 32x32 silhouettes directly from Windows' classic monochrome
-cursors (*_m.cur) plus aero_link.cur, applies crisp 1px #060A18 outlines,
-cobalt-silver Win98 bevels, and subtle Throwback RYB 85 accents.
+Renders every cursor natively at any requested square size S (32, 48, 64, 80,
+96, 128) with:
+  - Binary alpha (0 or 255) and crisp #060A18 outlines (1px at 32..80, 2px body
+    tapering cleanly to a 1px apex at 96..128).
+  - Razor-sharp 1px needle tips on pointer/arrow/pen cursors.
+  - Smooth native curves on circles, hourglass bulbs, and the pointing hand
+    (sampled from C:\\Windows\\Cursors\\aero_link.cur native 128x128 frame).
+  - Strict anti-cropping safe margins on every frame and every size.
 
-Outputs:
-  - preview/assets/cursors/<name>_32.png          (native 32x32 RGBA for CSS & Stage 2 .cur)
-  - preview/assets/cursors/<name>.png             (3x NEAREST -> 96x96 RGBA for specimen UI)
-  - preview/assets/cursors/<name>.gif             (8-frame animated hourglass GIFs for working/busy)
-  - preview/assets/cursors/frames/<name>_0..7.png (native 32x32 frames for Stage 2 .ani)
-  - preview/assets/cursors/manifest.json          (exact verified hotspots & filenames)
-  - preview/assets/contact_cursors.png            (split dark #061030 / light #F4F2E8 QA sheet)
+Public API for Stage 2 compiler:
+  render_cursor_at_size(name: str, size: int) -> tuple[int, int, list[Image.Image]]
+
+Outputs when run directly:
+  - preview/assets/cursors/<name>_32.png          (native 32x32 RGBA)
+  - preview/assets/cursors/<name>.png             (native 96x96 RGBA)
+  - preview/assets/cursors/<name>.gif             (12-frame native 96x96 GIFs)
+  - preview/assets/cursors/frames/<name>_0..11.png (native 32x32 frames)
+  - preview/assets/cursors/manifest.json          (exact 32px hotspots)
+  - preview/assets/contact_cursors.png            (native 96px split QA sheet)
+  - preview/assets/qa_hourglass_frames.png        (12-frame 80px hourglass QA)
 """
 
 from __future__ import annotations
@@ -54,587 +63,1018 @@ SAND_HI = rgba("#FFD447")
 SAND_LO = rgba("#F5B841")
 TRANSP = (0, 0, 0, 0)
 
-
-def read_1bpp_cur32(filename: str) -> tuple[int, int, list[list[str]]]:
-    raw = (WIN_CUR / filename).read_bytes()
-    cnt = struct.unpack_from("<H", raw, 4)[0]
-    for i in range(cnt):
-        w, h, _cc, _res, hx, hy, _sz, off = struct.unpack_from("<BBBBHHII", raw, 6 + i * 16)
-        w = w or 256
-        h = h or 256
-        if w == 32 and h == 32:
-            bi_size = struct.unpack_from("<I", raw, off)[0]
-            xor_off = off + bi_size + 8
-            and_off = xor_off + 128
-            grid: list[list[str]] = []
-            for y in range(32):
-                src_y = 31 - y
-                row: list[str] = []
-                for bx in range(4):
-                    xv = raw[xor_off + src_y * 4 + bx]
-                    av = raw[and_off + src_y * 4 + bx]
-                    for bit in range(7, -1, -1):
-                        xbit = (xv >> bit) & 1
-                        abit = (av >> bit) & 1
-                        if abit == 1 and xbit == 0:
-                            row.append(".")
-                        elif abit == 0 and xbit == 0:
-                            row.append("#")
-                        elif abit == 0 and xbit == 1:
-                            row.append("o")
-                        else:
-                            row.append("x")
-                grid.append(row)
-            return hx, hy, grid
-    raise ValueError(f"No 32x32 frame in {filename}")
+_AERO_LINK_128_CACHE: Image.Image | None = None
 
 
-def read_32bpp_cur32(filename: str) -> tuple[int, int, Image.Image]:
-    raw = (WIN_CUR / filename).read_bytes()
-    cnt = struct.unpack_from("<H", raw, 4)[0]
-    for i in range(cnt):
-        w, h, _cc, _res, hx, hy, _sz, off = struct.unpack_from("<BBBBHHII", raw, 6 + i * 16)
-        w = w or 256
-        h = h or 256
-        if w == 32 and h == 32:
-            bi_size = struct.unpack_from("<I", raw, off)[0]
-            pix_off = off + bi_size
-            arr = np.zeros((32, 32, 4), dtype=np.uint8)
-            for y in range(32):
-                src_y = 31 - y
-                for x in range(32):
-                    idx = pix_off + (src_y * 32 + x) * 4
-                    b, g, r, a = raw[idx], raw[idx + 1], raw[idx + 2], raw[idx + 3]
-                    arr[y, x] = (r, g, b, a)
-            return hx, hy, Image.fromarray(arr, mode="RGBA")
-    raise ValueError(f"No 32x32 32bpp frame in {filename}")
+def _new_arr(size: int) -> np.ndarray:
+    return np.zeros((size, size, 4), dtype=np.uint8)
 
 
-def new_img() -> Image.Image:
-    return Image.new("RGBA", (32, 32), TRANSP)
+def _border_px(size: int) -> int:
+    return 1 if size <= 80 else 2
 
 
-def has_arrow_bevel(grid: list[list[str]], x: int, y: int, max_x: int = 16) -> bool:
-    """Return True if a white arrow pixel sits adjacent to the lower-right dark outline."""
-    if x >= max_x or grid[y][x] != "o":
-        return False
-    # Right or bottom neighbor is outline '#'
-    if x + 1 < 32 and grid[y][x + 1] == "#":
-        return True
-    if y + 1 < 32 and grid[y + 1][x] == "#":
-        return True
-    return False
+def _pad_px(size: int) -> int:
+    return 1 if size <= 32 else max(2, int(round(size * 0.06)))
 
 
-def style_arrow_pixels(px, grid: list[list[str]], max_x: int = 16) -> None:
-    for y in range(32):
-        for x in range(max_x):
-            ch = grid[y][x]
-            if ch == "#":
-                px[x, y] = INK
-            elif ch == "o":
-                if has_arrow_bevel(grid, x, y, max_x):
-                    # Subtle cobalt pixel accent on arrow stem edge
-                    px[x, y] = COBALT if y >= 21 and x >= 9 else BEVEL
-                else:
-                    px[x, y] = PAPER
+def _outline_4_mask(mask: np.ndarray, thickness: int = 1) -> np.ndarray:
+    """Dilate a boolean mask with 4-neighbor steps (keeps tips razor-sharp)."""
+    out = mask.copy()
+    for _ in range(thickness):
+        d = out.copy()
+        d[1:, :] |= out[:-1, :]
+        d[:-1, :] |= out[1:, :]
+        d[:, 1:] |= out[:, :-1]
+        d[:, :-1] |= out[:, 1:]
+        out = d
+    return out
 
 
-def build_arrow() -> tuple[int, int, Image.Image]:
-    hx, hy, g = read_1bpp_cur32("arrow_m.cur")
-    im = new_img()
-    px = im.load()
-    style_arrow_pixels(px, g, max_x=32)
-    return hx, hy, im
-
-
-def build_hand() -> tuple[int, int, Image.Image]:
-    hx, hy, src = read_32bpp_cur32("aero_link.cur")
-    arr = np.array(src)
-    mask = arr[:, :, 3] >= 120
-    im = new_img()
-    px = im.load()
-
-    # Keep interior white pixels, convert soft dark grey border to crisp 1px #060A18 outline,
-    # and add subtle Win98 Amber cuff + Cobalt hem at wrist bottom.
-    ys, xs = np.where(mask)
-    max_y = int(ys.max()) if len(ys) else 31
-
-    for y in range(32):
-        for x in range(32):
-            if not mask[y, x]:
-                continue
-            r, g, b, _a = [int(v) for v in arr[y, x]]
-            lum = 0.299 * r + 0.587 * g + 0.114 * b
-            is_edge = any(
-                0 <= y + dy < 32 and 0 <= x + dx < 32 and not mask[y + dy, x + dx]
-                or y + dy < 0 or y + dy >= 32 or x + dx < 0 or x + dx >= 32
-                for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1)]
-            )
-            if is_edge or lum < 105:
-                px[x, y] = INK
-            elif y >= max_y - 3 and y <= max_y - 2:
-                px[x, y] = AMBER
-            elif y == max_y - 1:
-                px[x, y] = COBALT
-            elif lum < 215:
-                px[x, y] = BEVEL
-            else:
-                px[x, y] = PAPER
-    return hx, hy, im
-
-
-def build_ibeam() -> tuple[int, int, Image.Image]:
-    hx, hy, g = read_1bpp_cur32("beam_m.cur")
-    im = new_img()
-    px = im.load()
-    active = {(x, y) for y in range(32) for x in range(32) if g[y][x] != "."}
-
-    # 1px crisp dark outline around every active I-beam pixel
-    for x, y in active:
-        for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1)]:
-            nx, ny = x + dx, y + dy
-            if 0 <= nx < 32 and 0 <= ny < 32 and (nx, ny) not in active:
-                px[nx, ny] = INK
-
-    # Crisp Paper shaft + Amber Gold serif end-caps
-    for x, y in active:
-        if y <= 7 or y >= 24:
-            px[x, y] = AMBER
+def _outline_8_mask(mask: np.ndarray, thickness: int = 1) -> np.ndarray:
+    """Dilate a boolean mask cleanly (8-neighbor step 1, 4-neighbor step 2)."""
+    out = mask.copy()
+    for step in range(thickness):
+        if step == 0:
+            d = out.copy()
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if dx == 0 and dy == 0:
+                        continue
+                    ys_dst = slice(max(0, dy), out.shape[0] + min(0, dy))
+                    ys_src = slice(max(0, -dy), out.shape[0] + min(0, -dy))
+                    xs_dst = slice(max(0, dx), out.shape[1] + min(0, dx))
+                    xs_src = slice(max(0, -dx), out.shape[1] + min(0, -dx))
+                    d[ys_dst, xs_dst] |= out[ys_src, xs_src]
+            out = d
         else:
-            px[x, y] = PAPER
-    return hx, hy, im
+            out = _outline_4_mask(out, 1)
+    return out
 
 
-def _hourglass_interior(
-    grid: list[list[str]],
-    rows: range,
-    min_x: int,
-    max_x: int,
-) -> tuple[list[tuple[int, int]], dict[int, tuple[int, int]]]:
-    """Return strictly interior bulb pixels (wall_l < x < wall_r) and per-row wall bounds.
-
-    Ignores exterior 'o' outline pixels and any pixel 4-adjacent to transparent '.'.
-    """
-    interior: list[tuple[int, int]] = []
-    bounds: dict[int, tuple[int, int]] = {}
-    for y in rows:
-        wall_xs = [x for x in range(min_x, max_x) if grid[y][x] == "#"]
-        if len(wall_xs) < 2:
-            continue
-        wl, wr = wall_xs[0], wall_xs[-1]
-        # Exclude double-thick side glass walls (e.g. '##' on slanted neck rows)
-        while wl + 1 < wr and grid[y][wl + 1] == "#":
-            # Only step past contiguous wall pixels adjacent to outer edge
-            if wl + 2 < wr and grid[y][wl + 2] == "o":
-                wl += 1
-            else:
-                break
-        while wr - 1 > wl and grid[y][wr - 1] == "#":
-            if wr - 2 > wl and grid[y][wr - 2] == "o":
-                wr -= 1
-            else:
-                break
-        bounds[y] = (wl, wr)
-        for x in range(wl + 1, wr):
-            if grid[y][x] == ".":
-                continue
-            adj_transp = any(
-                not (0 <= y + dy < 32 and 0 <= x + dx < 32) or grid[y + dy][x + dx] == "."
-                for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1)]
-            )
-            if not adj_transp:
-                interior.append((x, y))
-    return interior, bounds
-
-
-def _seal_outline_ink(im: Image.Image) -> Image.Image:
-    """Ensure every opaque pixel 4-adjacent to transparent has a crisp 1px INK border."""
-    arr = np.array(im, dtype=np.uint8)
+def _seal_rim(arr: np.ndarray, thickness: int = 1) -> np.ndarray:
+    """Force outer opaque rim pixels (4-adjacent to transparency) to INK."""
     out = arr.copy()
-    h, w, _ = arr.shape
-    for y in range(h):
-        for x in range(w):
-            if arr[y, x, 3] == 0:
-                continue
-            adj_t = any(
-                not (0 <= y + dy < h and 0 <= x + dx < w) or arr[y + dy, x + dx, 3] == 0
-                for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1)]
-            )
-            if adj_t:
-                out[y, x] = INK
+    op = out[:, :, 3] > 0
+    tr = ~op
+    rim = tr.copy()
+    for _ in range(thickness):
+        d = rim.copy()
+        d[1:, :] |= rim[:-1, :]
+        d[:-1, :] |= rim[1:, :]
+        d[:, 1:] |= rim[:, :-1]
+        d[:, :-1] |= rim[:, 1:]
+        rim = d
+    border = op & rim
+    out[border] = INK
+    return out
+
+
+def _apply_outline_and_fill(
+    fill_arr: np.ndarray,
+    *,
+    mode: str = "8",
+    thickness: int = 1,
+) -> Image.Image:
+    fill_mask = fill_arr[:, :, 3] > 0
+    outer_mask = _outline_8_mask(fill_mask, thickness) if mode == "8" else _outline_4_mask(fill_mask, thickness)
+    out = np.zeros_like(fill_arr)
+    out[outer_mask & ~fill_mask] = INK
+    out[fill_mask] = fill_arr[fill_mask]
     return Image.fromarray(out, mode="RGBA")
 
 
-def _rotate_hourglass_sprite(
-    sprite: Image.Image,
-    pivot: tuple[int, int],
-    angle_deg: float,
-    keep_bounds: tuple[int, int, int, int] = (0, 0, 32, 32),
+def _binarize_alpha(img: Image.Image) -> Image.Image:
+    arr = np.array(img.convert("RGBA"), dtype=np.uint8)
+    vis = arr[:, :, 3] >= 128
+    arr[:, :, 3] = np.where(vis, 255, 0).astype(np.uint8)
+    arr[~vis, :3] = 0
+    return Image.fromarray(arr, mode="RGBA")
+
+
+def _assert_safe_margin(name: str, size: int, img: Image.Image, hx: int, hy: int) -> None:
+    arr = np.array(img.convert("RGBA"), dtype=np.uint8)
+    ys, xs = np.where(arr[:, :, 3] > 0)
+    assert len(xs) > 0, f"{name}@{size} is empty!"
+    min_pad = 1 if size == 32 else 2
+    assert xs.min() >= min_pad and ys.min() >= min_pad and xs.max() <= size - 1 - min_pad and ys.max() <= size - 1 - min_pad, (
+        f"{name}@{size} margin violation: bbox=({xs.min()},{ys.min()})..({xs.max()},{ys.max()}) min_pad={min_pad}"
+    )
+    assert 0 <= hx < size and 0 <= hy < size, f"{name}@{size} hotspot out of range: {(hx, hy)}"
+    assert arr[hy, hx, 3] == 255, f"{name}@{size} hotspot {(hx, hy)} is transparent!"
+
+
+def _read_32bpp_cur_largest(filename: str, target: int = 128) -> Image.Image:
+    raw = (WIN_CUR / filename).read_bytes()
+    cnt = struct.unpack_from("<H", raw, 4)[0]
+    best = None
+    for i in range(cnt):
+        w, h, _cc, _res, _hx, _hy, _sz, off = struct.unpack_from("<BBBBHHII", raw, 6 + i * 16)
+        w = w or 256
+        h = h or 256
+        bi_size, _bw, _bh, _pl, bpp = struct.unpack_from("<IIIHH", raw, off)
+        if bpp != 32:
+            continue
+        if w == target:
+            best = (w, h, off + bi_size)
+            break
+        if best is None or w > best[0]:
+            best = (w, h, off + bi_size)
+    assert best is not None, f"No 32bpp frame in {filename}"
+    w, h, pix_off = best
+    arr = np.zeros((h, w, 4), dtype=np.uint8)
+    for y in range(h):
+        sy = h - 1 - y
+        row = np.frombuffer(raw[pix_off + sy * w * 4 : pix_off + (sy + 1) * w * 4], dtype=np.uint8).reshape(w, 4)
+        arr[y, :, 0] = row[:, 2]
+        arr[y, :, 1] = row[:, 1]
+        arr[y, :, 2] = row[:, 0]
+        arr[y, :, 3] = row[:, 3]
+    return Image.fromarray(arr, mode="RGBA")
+
+
+def _get_aero_link_cropped() -> Image.Image:
+    global _AERO_LINK_128_CACHE
+    if _AERO_LINK_128_CACHE is None:
+        src = _read_32bpp_cur_largest("aero_link.cur", 128)
+        arr = np.array(src, dtype=np.uint8)
+        ys, xs = np.where(arr[:, :, 3] >= 100)
+        _AERO_LINK_128_CACHE = src.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
+    return _AERO_LINK_128_CACHE
+
+
+# ---------------------------------------------------------------------------
+# Native Pointer Helper (Razor-sharp 1px apex at every resolution)
+# ---------------------------------------------------------------------------
+
+def _build_arrow_native(
+    size: int,
+    *,
+    x0: int | None = None,
+    y0: int | None = None,
+    h_frac: float = 0.76,
+) -> tuple[int, int, Image.Image]:
+    border = _border_px(size)
+    ax = max(2, int(round(size * 0.08))) if x0 is None else x0
+    ay = max(2, int(round(size * 0.10))) if y0 is None else y0
+    H = max(18, int(round(size * h_frac)))
+    body_h = int(round(H * 0.62))
+    y_wing = ay + body_h
+    y_bot = ay + H
+
+    # Classic Windows pointer proportion
+    y_left_bot = ay + int(round(H * 0.79))
+    stem_w = max(4, int(round(body_h * 0.34)))
+    if size >= 64:
+        stem_w = max(stem_w, int(round(size * 0.13)))
+    x_tail_r0 = ax + int(round(body_h * 0.56))
+    slope = 0.38  # dx per dy leaning slightly right
+
+    # Build exact pixel-accurate silhouette mask
+    mask = np.zeros((size, size), dtype=bool)
+    for y in range(ay, min(size, y_bot + 1)):
+        dy = y - ay
+        if y <= y_wing:
+            # Upper triangular arrow head: exact 45-deg right edge (1px step per row!)
+            xl = ax
+            xr = min(size - 1, ax + dy)
+            mask[y, xl : xr + 1] = True
+        else:
+            # Lower tail + left notch returning up-right from (ax, y_left_bot)
+            d_tail = y - y_wing
+            tr = int(round(x_tail_r0 + d_tail * slope))
+            tl = tr - stem_w
+            # Left wing notch (from left edge down to left corner y_left_bot)
+            if y <= y_left_bot:
+                notch_x = ax + int(round((y_left_bot - y) * 0.90))
+                if notch_x < tl:
+                    # Wait: classic notch rises up-right to meet tail left cleanly
+                    mask[y, ax : notch_x + 1] = True
+                else:
+                    mask[y, ax : min(size - 1, tr) + 1] = True
+                    continue
+            # Tail stem
+            mask[y, max(0, tl) : min(size - 1, tr) + 1] = True
+
+    # Ensure crisp continuous connection at the notch corner
+    arr = _new_arr(size)
+    ys, xs = np.where(mask)
+    for y, x in zip(ys, xs):
+        dy = y - ay
+        dx = x - ax
+        # Check if pixel lies on the exterior border
+        is_border = False
+        if dy == 0:
+            is_border = True
+        elif dy == 1:
+            is_border = True
+        elif dy == 2 and size <= 80:
+            is_border = (dx == 0 or dx == 2)
+        elif dy == 2 and size >= 96:
+            is_border = True
+        else:
+            # Scan 4-neighbors within border distance
+            for step in range(1, border + 1):
+                if (
+                    y - step < 0 or y + step >= size or x - step < 0 or x + step >= size
+                    or not mask[y - step, x] or not mask[y + step, x]
+                    or not mask[y, x - step] or not mask[y, x + step]
+                ):
+                    is_border = True
+                    break
+
+        if is_border:
+            arr[y, x] = INK
+        else:
+            # Subtle cobalt accent along the lower-right inner edge of the tail stem
+            d_tail = y - y_wing
+            tr = int(round(x_tail_r0 + d_tail * slope)) if y > y_wing else ax + dy
+            bevel_w = 1 if size <= 48 else max(2, size // 36)
+            if y > y_wing and x >= tr - border - bevel_w + 1:
+                arr[y, x] = COBALT
+            elif (y_wing - border - bevel_w + 1 <= y <= y_wing - border and x >= x_tail_r0):
+                arr[y, x] = BEVEL
+            elif dx >= dy - border - bevel_w + 1 and y <= y_wing:
+                arr[y, x] = BEVEL
+            else:
+                arr[y, x] = PAPER
+
+    # Guarantee razor-sharp 1px apex at (ax, ay) on ALL sizes
+    arr[ay, ax] = INK
+    if ay + 1 < size and ax + 1 < size:
+        arr[ay + 1, ax] = INK
+        arr[ay + 1, ax + 1] = INK
+        # Clear any stray pixel right of apex row 0/1
+        if ax + 1 < size:
+            arr[ay, ax + 1 :] = TRANSP
+        if ax + 2 < size:
+            arr[ay + 1, ax + 2 :] = TRANSP
+    if ay + 2 < size and ax + 2 < size and size <= 80:
+        arr[ay + 2, ax] = INK
+        arr[ay + 2, ax + 1] = PAPER
+        arr[ay + 2, ax + 2] = INK
+
+    return ax, ay, Image.fromarray(arr, mode="RGBA")
+
+
+# ---------------------------------------------------------------------------
+# Hand, I-Beam, No, Cross, Arrows, Move, Up, Pen, Help
+# ---------------------------------------------------------------------------
+
+def _build_hand_native(size: int) -> tuple[int, int, Image.Image]:
+    pad = max(2, int(round(size * 0.07)))
+    border = _border_px(size)
+    cropped = _get_aero_link_cropped()
+    box = size - 2 * pad
+    scale = min(box / cropped.width, box / cropped.height)
+    nw = max(1, int(round(cropped.width * scale)))
+    nh = max(1, int(round(cropped.height * scale)))
+    resized = cropped.resize((nw, nh), Image.Resampling.LANCZOS)
+
+    canvas = Image.new("RGBA", (size, size), TRANSP)
+    ox = (size - nw) // 2
+    oy = (size - nh) // 2
+    canvas.alpha_composite(resized, (ox, oy))
+
+    src = np.array(canvas, dtype=np.uint8)
+    mask = src[:, :, 3] >= 128
+    # Compute distance-to-outside for clean outer rim
+    eroded = mask.copy()
+    for _ in range(border):
+        e = eroded.copy()
+        e[1:, :] &= eroded[:-1, :]
+        e[:-1, :] &= eroded[1:, :]
+        e[:, 1:] &= eroded[:, :-1]
+        e[:, :-1] &= eroded[:, 1:]
+        e[0, :] = False; e[-1, :] = False; e[:, 0] = False; e[:, -1] = False
+        eroded = e
+    outer_rim = mask & ~eroded
+
+    ys, _xs = np.where(mask)
+    min_y = int(ys.min())
+    max_y = int(ys.max())
+    cuff_h = max(2, int(round(nh * 0.09)))
+    hem_h = max(1, int(round(nh * 0.05)))
+
+    out = _new_arr(size)
+    for y in range(min_y, max_y + 1):
+        for x in range(size):
+            if not mask[y, x]:
+                continue
+            r, g, b, _a = [int(v) for v in src[y, x]]
+            lum = 0.299 * r + 0.587 * g + 0.114 * b
+            if outer_rim[y, x] or lum < 110:
+                out[y, x] = INK
+            elif max_y - border - hem_h < y <= max_y - border:
+                out[y, x] = COBALT
+            elif max_y - border - hem_h - cuff_h < y <= max_y - border - hem_h:
+                out[y, x] = AMBER
+            elif lum < 218:
+                out[y, x] = BEVEL
+            else:
+                out[y, x] = PAPER
+
+    # Exact top fingertip center hotspot
+    top_xs = np.where(mask[min_y, :])[0]
+    hx = int(round(float(np.median(top_xs))))
+    hy = min_y
+    return hx, hy, Image.fromarray(out, mode="RGBA")
+
+
+def _build_ibeam_native(size: int) -> tuple[int, int, Image.Image]:
+    border = _border_px(size)
+    cx = size // 2
+    cy = size // 2
+    half_h = int(round(size * 0.35))
+    top_y = cy - half_h
+    bot_y = cy + half_h
+    stem_w = 2 if size <= 48 else (4 if size <= 80 else (5 if size <= 96 else 7))
+    sx0 = cx - stem_w // 2
+    sx1 = sx0 + stem_w - 1
+    serif_hw = max(3, int(round(size * 0.14)))
+    cap_t = max(2, int(round(size * 0.055)))
+
+    fill = _new_arr(size)
+    # Central Warm Paper shaft
+    for y in range(top_y + cap_t, bot_y - cap_t + 1):
+        for x in range(sx0, sx1 + 1):
+            fill[y, x] = BEVEL if x == sx1 else PAPER
+
+    # Smooth curved Amber Gold top & bottom serif brackets
+    for side in (-1, 1):
+        base_y = top_y if side == -1 else bot_y
+        # Outer flat wing bar
+        for dy in range(cap_t):
+            y = top_y + dy if side == -1 else bot_y - dy
+            shrink = 0 if dy == 0 else (1 if dy < cap_t - 1 else 2)
+            left_x = cx - serif_hw + shrink
+            right_x = cx + serif_hw - shrink
+            for x in range(left_x, right_x + 1):
+                if abs(x - cx) < max(1, stem_w // 2) and dy == 0:
+                    # Slight classic center notch
+                    continue
+                fill[y, x] = AMBER_HI if x < cx else (AMBER_DK if dy == cap_t - 1 else AMBER)
+        # Neck fillet tapering into shaft
+        neck_y = top_y + cap_t if side == -1 else bot_y - cap_t
+        for x in range(sx0 - 1, sx1 + 2):
+            fill[neck_y, x] = AMBER_DK if side == 1 else AMBER
+
+    im = _apply_outline_and_fill(fill, mode="8", thickness=border)
+    return cx, cy, im
+
+
+def _build_no_native(size: int) -> tuple[int, int, Image.Image]:
+    border = float(_border_px(size))
+    cx = (size - 1) / 2.0
+    cy = (size - 1) / 2.0
+    R = size * 0.37
+    r_in = size * 0.245
+    slash_hw = size * 0.058
+
+    yy, xx = np.mgrid[0:size, 0:size]
+    dx = xx - cx
+    dy = yy - cy
+    d = np.hypot(dx, dy)
+    # 45-degree slash running top-left to bottom-right
+    perp = np.abs(dx - dy) / math.sqrt(2.0)
+
+    ring = (d >= r_in) & (d <= R)
+    slash = (d <= R) & (perp <= slash_hw)
+    shape = ring | slash
+
+    # Uniform outline border around outer circle, inner D-holes, and slash edges
+    in_ring_fill = (d >= r_in + border) & (d <= R - border)
+    in_slash_fill = (d <= R - border) & (perp <= slash_hw - border)
+    fill_mask = in_ring_fill | in_slash_fill
+    # Keep slash/ring junction cleanly filled inside outer rim
+    junction = (d <= R - border) & (d >= r_in + border) & (perp <= slash_hw + 0.5)
+    fill_mask |= junction
+
+    arr = _new_arr(size)
+    arr[shape] = INK
+    hi_mask = fill_mask & ((dx + dy) < -size * 0.04)
+    lo_mask = fill_mask & ~hi_mask
+    arr[lo_mask] = CRIMSON
+    arr[hi_mask] = CRIMSON_HI
+
+    hx, hy = int(round(cx)), int(round(cy))
+    return hx, hy, Image.fromarray(arr, mode="RGBA")
+
+
+def _build_cross_native(size: int) -> tuple[int, int, Image.Image]:
+    border = _border_px(size)
+    cx = size // 2
+    cy = size // 2
+    half_span = int(round(size * 0.35))
+    arm_t = 2 if size <= 48 else (4 if size <= 96 else 5)
+    a0 = -(arm_t // 2)
+    a1 = a0 + arm_t - 1
+
+    fill = _new_arr(size)
+    for i in range(-half_span, half_span + 1):
+        for t in range(a0, a1 + 1):
+            c = CYAN_HI if t <= 0 else CYAN
+            fill[cy + t, cx + i] = c
+            fill[cy + i, cx + t] = c
+    for ty in range(a0, a1 + 1):
+        for tx in range(a0, a1 + 1):
+            fill[cy + ty, cx + tx] = SAND_HI
+
+    im = _apply_outline_and_fill(fill, mode="8", thickness=border)
+    return cx, cy, im
+
+
+def _build_ns_native(size: int) -> tuple[int, int, Image.Image]:
+    """Odd-symmetric vertical resize arrow with guaranteed 1px razor tips."""
+    border = _border_px(size)
+    cx = size // 2
+    cy = size // 2
+    tip_off = int(round(size * 0.36))
+    head_h = max(4, int(round(size * 0.145)))
+    shaft_hw = 1 if size <= 48 else (2 if size <= 80 else (3 if size <= 96 else 4))
+
+    mask = np.zeros((size, size), dtype=bool)
+    # Central shaft
+    y_top_base = cy - tip_off + head_h
+    y_bot_base = cy + tip_off - head_h
+    mask[y_top_base : y_bot_base + 1, cx - shaft_hw : cx + shaft_hw + 1] = True
+    # Top arrowhead (exact 45-deg triangle tapering to 1px tip)
+    for dy in range(head_h + 1):
+        mask[cy - tip_off + dy, cx - dy : cx + dy + 1] = True
+    # Bottom arrowhead (exact mirror)
+    for dy in range(head_h + 1):
+        mask[cy + tip_off - dy, cx - dy : cx + dy + 1] = True
+
+    arr = _new_arr(size)
+    # Draw outline using 4-neighbor erosion so 1px tips stay razor sharp!
+    ys, xs = np.where(mask)
+    for y, x in zip(ys, xs):
+        is_border = False
+        # Top/bottom apex rows remain crisp 1px point
+        if y == cy - tip_off or y == cy + tip_off:
+            is_border = True
+        elif border >= 2 and (y == cy - tip_off + 1 or y == cy + tip_off - 1):
+            is_border = True
+        else:
+            for step in range(1, border + 1):
+                if (
+                    y - step < 0 or y + step >= size or x - step < 0 or x + step >= size
+                    or not mask[y - step, x] or not mask[y + step, x]
+                    or not mask[y, x - step] or not mask[y, x + step]
+                ):
+                    is_border = True
+                    break
+        if is_border:
+            arr[y, x] = INK
+        elif y_top_base < y < y_bot_base:
+            arr[y, x] = BEVEL if x > cx else PAPER
+        else:
+            arr[y, x] = CYAN_HI if x <= cx else CYAN
+
+    # Guarantee 1px outer tips
+    return cx, cy, Image.fromarray(arr, mode="RGBA")
+
+
+def _build_ew_native(size: int) -> tuple[int, int, Image.Image]:
+    hx, hy, ns = _build_ns_native(size)
+    return hy, hx, ns.transpose(Image.Transpose.TRANSPOSE)
+
+
+def _build_nwse_native(size: int) -> tuple[int, int, Image.Image]:
+    """Symmetric 45-degree diagonal '\\' resize arrow with sharp 1px corner tips."""
+    border = _border_px(size)
+    cx = size // 2
+    cy = size // 2
+    t = max(3, int(round(size * 0.14)))
+    b = (size - 1) - t
+    # Keep exact symmetry around center
+    leg = max(6, int(round(size * 0.25)))
+    shaft_hw = 1.6 if size <= 48 else (2.4 if size <= 64 else (3.1 if size <= 80 else (3.8 if size <= 96 else 4.8)))
+
+    mask = np.zeros((size, size), dtype=bool)
+    for y in range(size):
+        for x in range(size):
+            # Top-left right triangle rooted at exact corner (t, t)
+            if x >= t and y >= t and (x - t) + (y - t) <= leg:
+                mask[y, x] = True
+            # Bottom-right right triangle rooted at exact corner (b, b)
+            elif x <= b and y <= b and (b - x) + (b - y) <= leg:
+                mask[y, x] = True
+            # Connecting diagonal shaft
+            elif (t + 2 <= x <= b - 2) and (t + 2 <= y <= b - 2) and abs(x - y) <= shaft_hw:
+                mask[y, x] = True
+
+    arr = _new_arr(size)
+    ys, xs = np.where(mask)
+    for y, x in zip(ys, xs):
+        is_border = False
+        # Exact sharp 90-deg tip corners
+        if (x == t and y == t) or (x == b and y == b):
+            is_border = True
+        else:
+            for step in range(1, border + 1):
+                if (
+                    y - step < 0 or y + step >= size or x - step < 0 or x + step >= size
+                    or not mask[y - step, x] or not mask[y + step, x]
+                    or not mask[y, x - step] or not mask[y, x + step]
+                ):
+                    is_border = True
+                    break
+        if is_border:
+            arr[y, x] = INK
+        else:
+            in_tl = (x - t) + (y - t) < leg
+            in_br = (b - x) + (b - y) < leg
+            if in_tl or in_br:
+                arr[y, x] = CYAN_HI if x <= y else CYAN
+            else:
+                arr[y, x] = BEVEL if x > y else PAPER
+
+    return cx, cy, Image.fromarray(arr, mode="RGBA")
+
+
+def _build_nesw_native(size: int) -> tuple[int, int, Image.Image]:
+    _hx, hy, nwse = _build_nwse_native(size)
+    # Keep center hotspot accurate on horizontal flip
+    flipped = nwse.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    return size // 2, size // 2, flipped
+
+
+def _build_move_native(size: int) -> tuple[int, int, Image.Image]:
+    border = _border_px(size)
+    cx = size // 2
+    cy = size // 2
+    tip_off = int(round(size * 0.36))
+    head_h = max(4, int(round(size * 0.13)))
+    shaft_hw = 1 if size <= 48 else (2 if size <= 80 else (3 if size <= 96 else 4))
+
+    mask = np.zeros((size, size), dtype=bool)
+    # Cross arms
+    arm_end = tip_off - head_h
+    mask[cy - arm_end : cy + arm_end + 1, cx - shaft_hw : cx + shaft_hw + 1] = True
+    mask[cy - shaft_hw : cy + shaft_hw + 1, cx - arm_end : cx + arm_end + 1] = True
+    # 4 sharp 45-degree arrowheads
+    for d in range(head_h + 1):
+        mask[cy - tip_off + d, cx - d : cx + d + 1] = True   # N
+        mask[cy + tip_off - d, cx - d : cx + d + 1] = True   # S
+        mask[cy - d : cy + d + 1, cx - tip_off + d] = True   # W
+        mask[cy - d : cy + d + 1, cx + tip_off - d] = True   # E
+
+    arr = _new_arr(size)
+    hub_r = max(1, shaft_hw)
+    ys, xs = np.where(mask)
+    for y, x in zip(ys, xs):
+        is_border = False
+        if (
+            (x == cx and (y == cy - tip_off or y == cy + tip_off))
+            or (y == cy and (x == cx - tip_off or x == cx + tip_off))
+        ):
+            is_border = True
+        else:
+            for step in range(1, border + 1):
+                if (
+                    y - step < 0 or y + step >= size or x - step < 0 or x + step >= size
+                    or not mask[y - step, x] or not mask[y + step, x]
+                    or not mask[y, x - step] or not mask[y, x + step]
+                ):
+                    is_border = True
+                    break
+        if is_border:
+            arr[y, x] = INK
+        elif abs(x - cx) <= hub_r and abs(y - cy) <= hub_r:
+            arr[y, x] = SAND_HI if (x == cx and y == cy) else AMBER
+        elif (
+            y < cy - arm_end or y > cy + arm_end or x < cx - arm_end or x > cx + arm_end
+        ):
+            # Cyan arrowheads
+            if abs(y - cy) >= abs(x - cx):
+                arr[y, x] = CYAN_HI if x <= cx else CYAN
+            else:
+                arr[y, x] = CYAN_HI if y <= cy else CYAN
+        else:
+            arr[y, x] = BEVEL if (x > cx and y >= cy) or (y > cy and x >= cx) else PAPER
+
+    return cx, cy, Image.fromarray(arr, mode="RGBA")
+
+
+def _build_up_native(size: int) -> tuple[int, int, Image.Image]:
+    border = _border_px(size)
+    cx = size // 2
+    tip_y = max(2, int(round(size * 0.13)))
+    bot_y = size - 1 - tip_y
+    head_h = max(5, int(round(size * 0.18)))
+    shaft_hw = 2 if size <= 48 else (3 if size <= 64 else (4 if size <= 96 else 5))
+
+    mask = np.zeros((size, size), dtype=bool)
+    for dy in range(head_h + 1):
+        mask[tip_y + dy, cx - dy : cx + dy + 1] = True
+    mask[tip_y + head_h : bot_y + 1, cx - shaft_hw : cx + shaft_hw + 1] = True
+
+    arr = _new_arr(size)
+    ys, xs = np.where(mask)
+    for y, x in zip(ys, xs):
+        is_border = (y == tip_y)
+        if not is_border:
+            for step in range(1, border + 1):
+                if (
+                    y - step < 0 or y + step >= size or x - step < 0 or x + step >= size
+                    or not mask[y - step, x] or not mask[y + step, x]
+                    or not mask[y, x - step] or not mask[y, x + step]
+                ):
+                    is_border = True
+                    break
+        if is_border:
+            arr[y, x] = INK
+        elif x < cx:
+            arr[y, x] = AMBER_HI
+        elif x == cx:
+            arr[y, x] = AMBER
+        else:
+            arr[y, x] = AMBER_DK
+
+    return cx, tip_y, Image.fromarray(arr, mode="RGBA")
+
+
+def _build_pen_native(size: int) -> tuple[int, int, Image.Image]:
+    border = float(_border_px(size))
+    x0 = max(3, int(round(size * 0.11)))
+    y0 = max(3, int(round(size * 0.11)))
+    L = size * 0.90
+    hw = max(2.2, size * 0.088)
+    u_nib = L * 0.24
+    u_collar_end = u_nib + L * 0.09
+    u_cap_start = L * 0.77
+    u_round = L - hw
+
+    # Compute exact SDF inside pen shape
+    sqrt2 = math.sqrt(2.0)
+    arr = _new_arr(size)
+    for y in range(size):
+        for x in range(size):
+            u = ((x - x0) + (y - y0)) / sqrt2
+            v = ((x - x0) - (y - y0)) / sqrt2
+            if u < -0.1 or u > L + 0.5:
+                continue
+            if u <= u_nib:
+                # Triangular nib tapering cleanly to exact point at u=0
+                max_v = (u / max(u_nib, 1e-6)) * hw
+                inside = abs(v) <= max_v + 0.05
+                dist_edge = max_v - abs(v)
+                # Diagonal cone normal factor
+                slope_len = math.hypot(u_nib, hw)
+                dist_edge = dist_edge * (u_nib / slope_len)
+            elif u <= u_round:
+                inside = abs(v) <= hw
+                dist_edge = hw - abs(v)
+            else:
+                du = u - u_round
+                rad = math.hypot(du, v)
+                inside = rad <= hw
+                dist_edge = hw - rad
+
+            if not inside:
+                continue
+            # Ensure nib apex stays razor-sharp 1px
+            if x == x0 and y == y0:
+                arr[y, x] = INK
+                continue
+            if dist_edge < border:
+                arr[y, x] = INK
+            elif u < u_nib:
+                arr[y, x] = BEVEL if v > 0 else PAPER
+            elif u < u_collar_end:
+                arr[y, x] = AMBER_DK if v > hw * 0.3 else (AMBER_HI if v < 0 else AMBER)
+            elif u < u_cap_start:
+                arr[y, x] = CRIMSON_HI if v < 0 else CRIMSON
+            else:
+                arr[y, x] = CYAN_HI if v < 0 else CYAN
+
+    # Guarantee exact crisp nib apex pixel
+    arr[y0, x0] = INK
+    return x0, y0, Image.fromarray(arr, mode="RGBA")
+
+
+def _build_help_native(size: int) -> tuple[int, int, Image.Image]:
+    border = _border_px(size)
+    hx, hy, arrow = _build_arrow_native(
+        size,
+        x0=max(2, int(round(size * 0.06))),
+        y0=max(2, int(round(size * 0.10))),
+        h_frac=0.70,
+    )
+
+    # Render smooth vector '?' on a 2x supersampled layer
+    ss = 2
+    S2 = size * ss
+    q_layer = Image.new("RGBA", (S2, S2), TRANSP)
+    qd = ImageDraw.Draw(q_layer)
+
+    # Position '?' cleanly to the right of the arrow with generous margin
+    pad2 = max(3, int(round(size * 0.06))) * ss
+    q_w = int(round(size * 0.34)) * ss
+    q_h = int(round(size * 0.50)) * ss
+    q_r = S2 - pad2
+    q_l = q_r - q_w
+    q_t = int(round(size * 0.24)) * ss
+    q_b = q_t + q_h
+    q_cx = (q_l + q_r) // 2
+    stroke = max(4, int(round(size * 0.088)) * ss)
+
+    # Top hook arc + stem + circular dot
+    arc_box = [q_l + stroke // 2, q_t, q_r - stroke // 2, q_t + int(round(q_h * 0.46))]
+    # Smooth arc drawn via dense polyline for clean stroke ends
+    acx = (arc_box[0] + arc_box[2]) / 2.0
+    acy = (arc_box[1] + arc_box[3]) / 2.0
+    arx = (arc_box[2] - arc_box[0]) / 2.0
+    ary = (arc_box[3] - arc_box[1]) / 2.0
+    pts: list[tuple[float, float]] = []
+    for deg in range(195, -25, -5):
+        rad = math.radians(deg)
+        pts.append((acx + arx * math.cos(rad), acy - ary * math.sin(rad)))
+    # Smooth descent into stem
+    stem_top_y = q_t + int(round(q_h * 0.46))
+    stem_bot_y = q_t + int(round(q_h * 0.67))
+    pts.append((q_cx, stem_top_y))
+    pts.append((q_cx, stem_bot_y))
+    qd.line(pts, fill=CRIMSON, width=stroke, joint="curve")
+    # Rounded end caps on arc start and stem bottom
+    r_cap = stroke / 2.0
+    for px0, py0 in (pts[0], pts[-1]):
+        qd.ellipse([px0 - r_cap, py0 - r_cap, px0 + r_cap, py0 + r_cap], fill=CRIMSON)
+
+    # Crisp circular dot below stem
+    dot_y = q_b - int(round(stroke * 0.52))
+    qd.ellipse([q_cx - r_cap, dot_y - r_cap, q_cx + r_cap, dot_y + r_cap], fill=CRIMSON)
+
+    # Downsample to native size, binarize, shade, and wrap clean outline
+    q_small = q_layer.resize((size, size), Image.Resampling.LANCZOS)
+    qa = np.array(q_small, dtype=np.uint8)
+    q_mask = qa[:, :, 3] >= 120
+    q_fill = _new_arr(size)
+    ys, xs = np.where(q_mask)
+    split_y = (q_t + q_h * 0.45) / ss
+    for y, x in zip(ys, xs):
+        q_fill[y, x] = CRIMSON_HI if y < split_y else CRIMSON
+
+    q_img = _apply_outline_and_fill(q_fill, mode="8", thickness=border)
+
+    comp = Image.new("RGBA", (size, size), TRANSP)
+    comp.alpha_composite(q_img)
+    comp.alpha_composite(arrow)
+    return hx, hy, comp
+
+
+# ---------------------------------------------------------------------------
+# Native Smooth Rotating Hourglasses (Busy & Working)
+# ---------------------------------------------------------------------------
+
+def _render_hourglass_upright(
+    canvas_size: int,
+    cx: float,
+    cy: float,
+    hg_h: float,
+    sand_frac: float,
+    frame_idx: int,
+    border: int,
+    *,
+    show_stream: bool,
 ) -> Image.Image:
-    """Rotate a 32x32 hourglass sprite cleanly clockwise around pivot via padded NEAREST."""
-    px0, py0 = pivot
-    pad = 16
-    pw, ph = 32 + pad * 2, 32 + pad * 2
-    padded = Image.new("RGBA", (pw, ph), TRANSP)
-    padded.alpha_composite(sprite, (pad, pad))
-    # PIL rotates counter-clockwise for positive angles; use -angle_deg for clockwise flip
-    rot = padded.rotate(-angle_deg, resample=Image.Resampling.NEAREST, center=(px0 + pad, py0 + pad))
-    cropped = rot.crop((pad, pad, pad + 32, pad + 32))
-    # Clamp strictly within keep_bounds so rotation never leaks out of intended frame edges
-    arr = np.array(cropped, dtype=np.uint8)
-    kx0, ky0, kx1, ky1 = keep_bounds
-    if ky0 > 0:
-        arr[:ky0, :, :] = 0
-    if ky1 < 32:
-        arr[ky1:, :, :] = 0
-    if kx0 > 0:
-        arr[:, :kx0, :] = 0
-    if kx1 < 32:
-        arr[:, kx1:, :] = 0
-    return _seal_outline_ink(Image.fromarray(arr, mode="RGBA"))
+    """Render an upright analytical smooth-glass hourglass with cobalt caps & gold sand."""
+    cap_h = max(2.0, hg_h * 0.13)
+    bulb_w = hg_h * 0.34
+    neck_w = max(1.0, hg_h * 0.055)
+    cap_w = bulb_w * 1.12
+    inner_top = cy - hg_h / 2.0 + cap_h
+    inner_bot = cy + hg_h / 2.0 - cap_h
+    half_inner = (inner_bot - inner_top) / 2.0
+
+    # First build crisp silhouette & classify regions
+    shape = np.zeros((canvas_size, canvas_size), dtype=bool)
+    is_cap = np.zeros((canvas_size, canvas_size), dtype=bool)
+    is_top_glass = np.zeros((canvas_size, canvas_size), dtype=bool)
+    is_bot_glass = np.zeros((canvas_size, canvas_size), dtype=bool)
+    is_neck = np.zeros((canvas_size, canvas_size), dtype=bool)
+
+    for y in range(canvas_size):
+        dy = y - cy
+        ad = abs(dy)
+        if ad > hg_h / 2.0:
+            continue
+        if ad >= half_inner:
+            # Top/bottom Cobalt cap bars
+            half_w = cap_w
+            for x in range(canvas_size):
+                if abs(x - cx) <= half_w:
+                    shape[y, x] = True
+                    is_cap[y, x] = True
+        else:
+            # Smooth cosine-waisted glass bulb profile
+            t = ad / max(half_inner, 1e-6)  # 0 at waist, 1 at cap
+            bulb_profile = math.sin(t * math.pi * 0.5) ** 0.72
+            half_w = neck_w + (bulb_w - neck_w) * bulb_profile
+            for x in range(canvas_size):
+                if abs(x - cx) <= half_w:
+                    shape[y, x] = True
+                    if ad <= max(1.0, hg_h * 0.06):
+                        is_neck[y, x] = True
+                    elif dy < 0:
+                        is_top_glass[y, x] = True
+                    else:
+                        is_bot_glass[y, x] = True
+
+    # Erode shape by border to guarantee sand & glass stay strictly inside INK wall
+    interior = shape.copy()
+    for _ in range(border):
+        e = interior.copy()
+        e[1:, :] &= interior[:-1, :]
+        e[:-1, :] &= interior[1:, :]
+        e[:, 1:] &= interior[:, :-1]
+        e[:, :-1] &= interior[:, 1:]
+        e[0, :] = False; e[-1, :] = False; e[:, 0] = False; e[:, -1] = False
+        interior = e
+
+    # Base render: INK border, Cobalt caps, cobalt glass bulbs
+    arr = _new_arr(canvas_size)
+    arr[shape] = INK
+
+    cap_in = interior & is_cap
+    top_in = interior & is_top_glass
+    bot_in = interior & is_bot_glass
+    neck_in = interior & is_neck
+
+    for y, x in zip(*np.where(cap_in)):
+        arr[y, x] = COBALT_HI if (y < cy and y - (cy - hg_h / 2.0) < cap_h * 0.55) or x < cx else COBALT
+    for y, x in zip(*np.where(top_in | bot_in | neck_in)):
+        arr[y, x] = GLASS_LT if x <= cx - bulb_w * 0.1 else GLASS_DK
+
+    # Drain top bulb strictly from top downward, fill bottom bulb from bottom upward
+    top_ys, top_xs = np.where(top_in)
+    if len(top_ys) > 0:
+        order = np.lexsort((top_xs, top_ys))
+        empty_n = int(round(len(order) * sand_frac))
+        for idx in order[empty_n:]:
+            yy, xx = int(top_ys[idx]), int(top_xs[idx])
+            arr[yy, xx] = SAND_HI if xx <= cx else SAND_LO
+
+    bot_ys, bot_xs = np.where(bot_in)
+    if len(bot_ys) > 0:
+        order = np.lexsort((np.abs(bot_xs - cx), -bot_ys))
+        fill_n = int(round(len(order) * sand_frac))
+        for idx in order[:fill_n]:
+            yy, xx = int(bot_ys[idx]), int(bot_xs[idx])
+            arr[yy, xx] = SAND_HI if xx <= cx else SAND_LO
+
+    if show_stream:
+        # Thin crisp falling sand stream strictly inside interior neck & center of bottom bulb
+        for y in range(int(round(cy - 1)), int(round(inner_bot - border))):
+            ix = int(round(cx))
+            if 0 <= y < canvas_size and 0 <= ix < canvas_size and interior[y, ix]:
+                arr[y, ix] = SAND_HI if (y + frame_idx) % 2 == 0 else SAND_LO
+
+    return Image.fromarray(arr, mode="RGBA")
 
 
-def build_busy_frames(n_drain: int = 7) -> tuple[int, int, list[Image.Image]]:
-    """Build 12-frame classic hourglass: 7 drain frames + 1 settled + 4 flip rotation frames."""
-    hx, hy, g = read_1bpp_cur32("busy_m.cur")
-    top_glass, _ = _hourglass_interior(g, range(8, 15), 8, 25)
-    bot_glass, _ = _hourglass_interior(g, range(19, 26), 8, 25)
-    neck_glass, _ = _hourglass_interior(g, range(15, 19), 8, 25)
+def _rotate_hourglass_clean(
+    upright: Image.Image,
+    pivot: tuple[float, float],
+    angle_deg: float,
+    border: int,
+) -> Image.Image:
+    """Rotate upright hourglass cleanly via 2x supersampled bicubic + binary threshold + INK rim."""
+    s = upright.width
+    s2 = s * 2
+    big = upright.resize((s2, s2), Image.Resampling.NEAREST)
+    pad = s2 // 2
+    pw = s2 + pad * 2
+    padded = Image.new("RGBA", (pw, pw), TRANSP)
+    padded.alpha_composite(big, (pad, pad))
+    p2 = (pivot[0] * 2.0 + pad, pivot[1] * 2.0 + pad)
+    rot = padded.rotate(-angle_deg, resample=Image.Resampling.BICUBIC, center=p2)
+    cropped = rot.crop((pad, pad, pad + s2, pad + s2))
+    small = cropped.resize((s, s), Image.Resampling.LANCZOS)
+    arr = np.array(_binarize_alpha(small), dtype=np.uint8)
+    arr = _seal_rim(arr, thickness=border)
+    return Image.fromarray(arr, mode="RGBA")
 
-    top_sorted = sorted(top_glass, key=lambda p: (p[1], p[0]))
-    bot_sorted = sorted(bot_glass, key=lambda p: (-p[1], abs(p[0] - 16)))
-    interior_set = set(top_glass) | set(bot_glass) | set(neck_glass)
+
+def _build_busy_frames_native(size: int, n_drain: int = 7) -> tuple[int, int, list[Image.Image]]:
+    border = _border_px(size)
+    cx = (size - 1) / 2.0
+    cy = (size - 1) / 2.0
+    # Sized so even at 45-deg clockwise rotation it keeps safe canvas margin
+    hg_h = size * 0.66
 
     drain_frames: list[Image.Image] = []
-    # Frames 0..6 drain smoothly; Frame 7 holds settled full bottom bulb
     for f in range(n_drain + 1):
-        im = new_img()
-        px = im.load()
-
-        for y in range(32):
-            for x in range(32):
-                ch = g[y][x]
-                if ch == ".":
-                    continue
-                if (x, y) in interior_set:
-                    px[x, y] = GLASS_LT if x <= 14 else GLASS_DK
-                elif y in (4, 5, 7, 26, 28, 29) and ch == "#":
-                    px[x, y] = COBALT if y in (5, 28) else COBALT_HI
-                elif y in (6, 27) and ch == "o" and 10 <= x <= 22:
-                    px[x, y] = COBALT_HI
-                else:
-                    px[x, y] = INK
-
         frac = 1.0 if f >= n_drain else (f / n_drain)
-        top_empty_count = int(round(len(top_sorted) * frac))
-        bot_fill_count = int(round(len(bot_sorted) * frac))
-
-        for x, y in top_sorted[top_empty_count:]:
-            px[x, y] = SAND_HI if x <= 15 else SAND_LO
-        for x, y in bot_sorted[:bot_fill_count]:
-            px[x, y] = SAND_HI if (y <= 21 or x <= 15) else SAND_LO
-
-        # Lively falling gold sand stream through the neck on active drain frames
-        if 1 <= f <= n_drain - 2:
-            for nx, ny in neck_glass:
-                px[nx, ny] = SAND_HI if (ny + f) % 2 == 0 else SAND_LO
-            for sy in range(19, 25):
-                if (16, sy) in bot_glass:
-                    px[16, sy] = SAND_HI if (sy + f) % 2 == 0 else SAND_LO
-
-        im = _seal_outline_ink(im)
+        im = _render_hourglass_upright(
+            size, cx, cy, hg_h, frac, f, border, show_stream=(1 <= f <= n_drain - 2)
+        )
         drain_frames.append(im)
 
-    # Frames 8..11: crisp clockwise 180-degree flip rotation (36, 72, 108, 144)
     settled = drain_frames[-1]
     rot_frames = [
-        _rotate_hourglass_sprite(settled, pivot=(16, 16), angle_deg=ang, keep_bounds=(0, 0, 32, 32))
+        _rotate_hourglass_clean(settled, (cx, cy), ang, border)
         for ang in (36, 72, 108, 144)
     ]
-    return hx, hy, drain_frames + rot_frames
+    return int(round(cx)), int(round(cy)), drain_frames + rot_frames
 
 
-def build_working_frames(n_drain: int = 7) -> tuple[int, int, list[Image.Image]]:
-    """Build 12-frame arrow + rotating mini hourglass: arrow stays steady while hourglass flips."""
-    hx, hy, g = read_1bpp_cur32("wait_m.cur")
-    top_bulb, _ = _hourglass_interior(g, range(11, 16), 17, 30)
-    bot_bulb, _ = _hourglass_interior(g, range(17, 22), 17, 30)
-    neck_bulb, _ = _hourglass_interior(g, range(16, 17), 17, 30)
+def _build_working_frames_native(size: int, n_drain: int = 7) -> tuple[int, int, list[Image.Image]]:
+    border = _border_px(size)
+    hx, hy, arrow = _build_arrow_native(
+        size,
+        x0=max(2, int(round(size * 0.05))),
+        y0=max(2, int(round(size * 0.10))),
+        h_frac=0.68,
+    )
+    hg_h = size * 0.42
+    hcx = size * 0.69
+    hcy = size * 0.54
+    hg_border = 1 if size <= 80 else 2
 
-    top_sorted = sorted(top_bulb, key=lambda p: (p[1], p[0]))
-    bot_sorted = sorted(bot_bulb, key=lambda p: (-p[1], abs(p[0] - 23)))
-    interior_set = set(top_bulb) | set(bot_bulb) | set(neck_bulb)
-
-    # Pre-render the crisp steady arrow layer once
-    arrow_layer = new_img()
-    style_arrow_pixels(arrow_layer.load(), g, max_x=17)
-
-    hg_drain_frames: list[Image.Image] = []
+    hg_frames: list[Image.Image] = []
     for f in range(n_drain + 1):
-        hg = new_img()
-        px = hg.load()
-
-        for y in range(32):
-            for x in range(17, 32):
-                ch = g[y][x]
-                if ch == ".":
-                    continue
-                if (x, y) in interior_set:
-                    px[x, y] = GLASS_LT if x <= 22 else GLASS_DK
-                elif y in (8, 9, 10, 22, 23, 24) and ch == "#":
-                    px[x, y] = COBALT_HI if y in (9, 23) else COBALT
-                elif y in (9, 23) and ch == "o" and 19 <= x <= 26:
-                    px[x, y] = COBALT_HI
-                else:
-                    px[x, y] = INK
-
         frac = 1.0 if f >= n_drain else (f / n_drain)
-        top_empty = int(round(len(top_sorted) * frac))
-        bot_fill = int(round(len(bot_sorted) * frac))
-        for x, y in top_sorted[top_empty:]:
-            px[x, y] = SAND_HI if x <= 22 else SAND_LO
-        for x, y in bot_sorted[:bot_fill]:
-            px[x, y] = SAND_HI if (y <= 19 or x <= 22) else SAND_LO
+        hg = _render_hourglass_upright(
+            size, hcx, hcy, hg_h, frac, f, hg_border, show_stream=(1 <= f <= n_drain - 2)
+        )
+        hg_frames.append(hg)
 
-        if 1 <= f <= n_drain - 2:
-            for nx, ny in neck_bulb:
-                px[nx, ny] = SAND_HI
-            for sy in range(17, 21):
-                if (23, sy) in bot_bulb:
-                    px[23, sy] = SAND_HI if (sy + f) % 2 == 0 else SAND_LO
-
-        hg = _seal_outline_ink(hg)
-        hg_drain_frames.append(hg)
-
-    # Rotate only the mini hourglass around its visual center (23, 16)
-    settled_hg = hg_drain_frames[-1]
-    hg_rot_frames = [
-        _rotate_hourglass_sprite(settled_hg, pivot=(23, 16), angle_deg=ang, keep_bounds=(14, 0, 32, 32))
+    settled = hg_frames[-1]
+    rot_hgs = [
+        _rotate_hourglass_clean(settled, (hcx, hcy), ang, hg_border)
         for ang in (36, 72, 108, 144)
     ]
 
     frames: list[Image.Image] = []
-    for hg in hg_drain_frames + hg_rot_frames:
-        comp = new_img()
+    for hg in hg_frames + rot_hgs:
+        comp = Image.new("RGBA", (size, size), TRANSP)
         comp.alpha_composite(hg)
-        # Keep the arrow crisp and steady on top during rotation
-        comp.alpha_composite(arrow_layer)
+        # Keep arrow razor-sharp on top during flip
+        comp.alpha_composite(arrow)
         frames.append(comp)
     return hx, hy, frames
 
 
-def build_help() -> tuple[int, int, Image.Image]:
-    hx, hy, g = read_1bpp_cur32("help_m.cur")
-    im = new_img()
-    px = im.load()
-    style_arrow_pixels(px, g, max_x=16)
+# ---------------------------------------------------------------------------
+# Public Multi-Resolution API
+# ---------------------------------------------------------------------------
 
-    for y in range(32):
-        for x in range(16, 32):
-            if x == 16 and y == 18:
-                px[x, y] = INK
-                continue
-            ch = g[y][x]
-            if ch == "#":
-                px[x, y] = CRIMSON_HI if (y <= 12 or x <= 19) else CRIMSON
-            elif ch == "o":
-                px[x, y] = INK
-    return hx, hy, im
-
-
-def build_color_silhouette(
-    filename: str,
-    fill_main: tuple[int, int, int, int],
-    fill_hi: tuple[int, int, int, int],
-    accent_fn=None,
-) -> tuple[int, int, Image.Image]:
-    """Use classic Windows *_m.cur silhouette: '#' = crisp fill, 'o' = 1px #060A18 outline."""
-    hx, hy, g = read_1bpp_cur32(filename)
-    im = new_img()
-    px = im.load()
-    for y in range(32):
-        for x in range(32):
-            ch = g[y][x]
-            if ch == "o":
-                px[x, y] = INK
-            elif ch == "#":
-                if accent_fn is not None:
-                    c = accent_fn(x, y, hx, hy)
-                    if c is not None:
-                        px[x, y] = c
-                        continue
-                # Subtle classic top-left bevel highlight
-                top_or_left = (y > 0 and g[y - 1][x] == "o") or (x > 0 and g[y][x - 1] == "o")
-                px[x, y] = fill_hi if top_or_left else fill_main
-    return hx, hy, im
+CURSOR_SPECS: list[tuple[str, str, bool, int]] = [
+    ("ryb_arrow", "Normal Select", False, 0),
+    ("ryb_hand", "Link Select", False, 0),
+    ("ryb_ibeam", "Text Select", False, 0),
+    ("ryb_working", "Working in Background", True, 110),
+    ("ryb_busy", "Busy", True, 110),
+    ("ryb_help", "Help Select", False, 0),
+    ("ryb_no", "Unavailable", False, 0),
+    ("ryb_cross", "Precision Select", False, 0),
+    ("ryb_ns", "Vertical Resize", False, 0),
+    ("ryb_ew", "Horizontal Resize", False, 0),
+    ("ryb_nwse", "Diagonal Resize 1", False, 0),
+    ("ryb_nesw", "Diagonal Resize 2", False, 0),
+    ("ryb_move", "Move", False, 0),
+    ("ryb_up", "Alternate Select", False, 0),
+    ("ryb_pen", "Handwriting", False, 0),
+]
 
 
-def _outline_1px(im: Image.Image) -> Image.Image:
-    """Wrap a crisp 1px #060A18 border around every opaque pixel (4-neighbor + clean corners)."""
-    arr = np.array(im, dtype=np.uint8)
-    out = arr.copy()
-    h, w, _ = arr.shape
-    for y in range(h):
-        for x in range(w):
-            if arr[y, x, 3] > 0:
-                continue
-            has_n = any(
-                0 <= y + dy < h and 0 <= x + dx < w and arr[y + dy, x + dx, 3] > 0
-                for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1)]
-            )
-            if has_n:
-                out[y, x] = INK
-    return Image.fromarray(out, mode="RGBA")
+def render_cursor_at_size(name: str, size: int) -> tuple[int, int, list[Image.Image]]:
+    """Render cursor `name` natively at square resolution `size` with safe margins."""
+    builders = {
+        "ryb_arrow": lambda s: [(hx, hy, im) for hx, hy, im in [_build_arrow_native(s)]],
+        "ryb_hand": lambda s: [_build_hand_native(s)],
+        "ryb_ibeam": lambda s: [_build_ibeam_native(s)],
+        "ryb_working": lambda s: [(hx, hy, f) for hx, hy, fs in [_build_working_frames_native(s)] for f in fs],
+        "ryb_busy": lambda s: [(hx, hy, f) for hx, hy, fs in [_build_busy_frames_native(s)] for f in fs],
+        "ryb_help": lambda s: [_build_help_native(s)],
+        "ryb_no": lambda s: [_build_no_native(s)],
+        "ryb_cross": lambda s: [_build_cross_native(s)],
+        "ryb_ns": lambda s: [_build_ns_native(s)],
+        "ryb_ew": lambda s: [_build_ew_native(s)],
+        "ryb_nwse": lambda s: [_build_nwse_native(s)],
+        "ryb_nesw": lambda s: [_build_nesw_native(s)],
+        "ryb_move": lambda s: [_build_move_native(s)],
+        "ryb_up": lambda s: [_build_up_native(s)],
+        "ryb_pen": lambda s: [_build_pen_native(s)],
+    }
+    assert name in builders, f"Unknown cursor: {name}"
+    results = builders[name](size)
+    hx, hy = int(results[0][0]), int(results[0][1])
+    frames = [_binarize_alpha(r[2]) for r in results]
+    for fr in frames:
+        _assert_safe_margin(name, size, fr, hx, hy)
+    return hx, hy, frames
 
 
-def build_cross() -> tuple[int, int, Image.Image]:
-    """Thick 2px Electric Cyan crosshair with 2x2 Canary Gold center and 1px #060A18 outline."""
-    im = new_img()
-    px = im.load()
-    # 2px-thick vertical and horizontal arms spanning 6..25
-    for i in range(6, 26):
-        # Horizontal arm (y=15..16)
-        px[i, 15] = CYAN_HI
-        px[i, 16] = CYAN
-        # Vertical arm (x=15..16)
-        px[15, i] = CYAN_HI
-        px[16, i] = CYAN
-    # Crisp 2x2 Amber/Canary center precision target
-    for y in (15, 16):
-        for x in (15, 16):
-            px[x, y] = SAND_HI
-    return 15, 15, _outline_1px(im)
+# ---------------------------------------------------------------------------
+# Preview & QA Outputs
+# ---------------------------------------------------------------------------
 
-
-def build_ns() -> tuple[int, int, Image.Image]:
-    """Bold odd-symmetric vertical resize arrow around x=16."""
-    im = new_img()
-    px = im.load()
-    # 3px-wide Paper shaft (x=15..17, y=11..21)
-    for y in range(11, 22):
-        px[15, y] = PAPER
-        px[16, y] = PAPER
-        px[17, y] = BEVEL
-    # Top arrowhead: 9px wide base (x=12..20 at y=10) tapering to tip (16, 6)
-    for dy in range(5):
-        y = 10 - dy
-        half = 4 - dy
-        for x in range(16 - half, 17 + half):
-            px[x, y] = CYAN_HI if x <= 15 else CYAN
-    # Bottom arrowhead: 9px wide base (x=12..20 at y=22) tapering to tip (16, 26)
-    for dy in range(5):
-        y = 22 + dy
-        half = 4 - dy
-        for x in range(16 - half, 17 + half):
-            px[x, y] = CYAN_HI if x <= 15 else CYAN
-    return 16, 16, _outline_1px(im)
-
-
-def build_ew() -> tuple[int, int, Image.Image]:
-    """Exact 90-degree transpose of ryb_ns."""
-    _, _, ns = build_ns()
-    return 16, 16, ns.transpose(Image.Transpose.TRANSPOSE)
-
-
-def build_nwse() -> tuple[int, int, Image.Image]:
-    """Bold symmetric diagonal '\\' resize arrow around (16, 16)."""
-    im = new_img()
-    px = im.load()
-    # 3px diagonal Paper shaft (|x - y| <= 1 for 11..21)
-    for y in range(11, 22):
-        for x in range(11, 22):
-            d = x - y
-            if abs(d) <= 1:
-                px[x, y] = BEVEL if d == 1 else PAPER
-    # Top-left triangle arrowhead rooted at corner (8, 8) (leg length 6)
-    for y in range(8, 15):
-        for x in range(8, 15):
-            if (x - 8) + (y - 8) <= 6:
-                px[x, y] = CYAN_HI if x <= y else CYAN
-    # Bottom-right triangle arrowhead rooted at corner (24, 24) (leg length 6)
-    for y in range(18, 25):
-        for x in range(18, 25):
-            if (24 - x) + (24 - y) <= 6:
-                px[x, y] = CYAN_HI if x <= y else CYAN
-    return 16, 16, _outline_1px(im)
-
-
-def build_nesw() -> tuple[int, int, Image.Image]:
-    """Exact horizontal mirror of ryb_nwse."""
-    _, _, nwse = build_nwse()
-    return 16, 16, nwse.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-
-
-def build_move() -> tuple[int, int, Image.Image]:
-    """Bold odd-symmetric 4-way Move cursor around (16, 16)."""
-    im = new_img()
-    px = im.load()
-    # 3px-wide Paper cross arms spanning 10..22
-    for i in range(10, 23):
-        px[15, i] = PAPER
-        px[16, i] = PAPER
-        px[17, i] = BEVEL
-        px[i, 15] = PAPER
-        px[i, 16] = PAPER
-        px[i, 17] = BEVEL
-    # 4 fuller Electric Cyan arrowheads (7px base tapering to tips at 6 and 26)
-    for dy in range(4):
-        half = 3 - dy
-        for k in range(-half, half + 1):
-            px[16 + k, 9 - dy] = CYAN_HI if k <= 0 else CYAN     # North
-            px[16 + k, 23 + dy] = CYAN_HI if k <= 0 else CYAN    # South
-            px[9 - dy, 16 + k] = CYAN_HI if k <= 0 else CYAN     # West
-            px[23 + dy, 16 + k] = CYAN_HI if k <= 0 else CYAN    # East
-    # Clean 3x3 Amber hub with bright Canary center pip
-    for dy in (-1, 0, 1):
-        for dx in (-1, 0, 1):
-            px[16 + dx, 16 + dy] = SAND_HI if (dx == 0 and dy == 0) else AMBER
-    return 16, 16, _outline_1px(im)
-
-
-def build_up() -> tuple[int, int, Image.Image]:
-    """Bold odd-symmetric Amber Gold upward arrow around x=16."""
-    im = new_img()
-    px = im.load()
-    # 3px-wide shaft (x=15..17, y=12..26)
-    for y in range(12, 27):
-        px[15, y] = AMBER_HI
-        px[16, y] = AMBER
-        px[17, y] = AMBER_DK
-    # 9px wide arrowhead base (x=12..20 at y=11) tapering cleanly to tip (16, 6)
-    for dy in range(5):
-        y = 11 - dy
-        half = 4 - dy
-        for x in range(16 - half, 17 + half):
-            if x < 16:
-                px[x, y] = AMBER_HI
-            elif x == 16:
-                px[x, y] = AMBER
-            else:
-                px[x, y] = AMBER_DK
-    # Single tip pixel at (16, 6); crisp outline sits right at (16, 5)
-    return 16, 5, _outline_1px(im)
-
-
-def build_pen() -> tuple[int, int, Image.Image]:
-    def accent(x: int, y: int, _hx: int, _hy: int):
-        d = (x - 3) + (y - 4)
-        if d <= 7:
-            return PAPER  # Crisp nib tip
-        if 14 <= d <= 18:
-            return AMBER  # Amber collar ring
-        if d >= 34:
-            return CYAN   # End cap
-        return None
-
-    return build_color_silhouette("pen_m.cur", CRIMSON, CRIMSON_HI, accent_fn=accent)
-
-
-def save_gif(frames32: list[Image.Image], path: Path, duration_ms: int) -> None:
+def save_gif(frames96: list[Image.Image], path: Path, duration_ms: int) -> None:
     pal_frames = []
-    for f32 in frames32:
-        f = f32.resize((96, 96), Image.Resampling.NEAREST)
+    for f in frames96:
         arr = np.array(f)
         alpha = arr[:, :, 3]
         rgb = f.convert("RGB")
@@ -698,53 +1138,56 @@ def build_contact_sheet(manifest: list[dict]) -> None:
     sheet.convert("RGB").save(ASSETS_DIR / "contact_cursors.png", "PNG")
 
 
+def build_hourglass_qa_sheet() -> None:
+    """Export 12-frame native 80px QA strip for ryb_working and ryb_busy."""
+    cell = 88
+    pad = 8
+    w = 12 * cell + pad * 2
+    h = 2 * (cell + 22) + pad * 3
+    sheet = Image.new("RGBA", (w, h), rgba("#061030"))
+    d = ImageDraw.Draw(sheet)
+    font = load_ui_font(12)
+
+    for row_idx, name in enumerate(("ryb_working", "ryb_busy")):
+        _hx, _hy, frames80 = render_cursor_at_size(name, 80)
+        y0 = pad + row_idx * (cell + 22 + pad)
+        for i, fr in enumerate(frames80):
+            x0 = pad + i * cell
+            bg = rgba("#0B1B4D") if i < 8 else rgba("#132A6B")
+            d.rectangle([x0 + 2, y0, x0 + cell - 2, y0 + cell - 1], fill=bg, outline=rgba("#2A52C8"), width=1)
+            sheet.alpha_composite(fr, (x0 + (cell - 80) // 2, y0 + (cell - 80) // 2))
+            tag = f"f{i}" if i < 8 else f"r{i-7}"
+            d.text((x0 + 6, y0 + cell + 3), f"{name[4:]} {tag}", fill=rgba("#F4F2E8"), font=font)
+
+    sheet.convert("RGB").save(ASSETS_DIR / "qa_hourglass_frames.png", "PNG")
+
+
 def main() -> None:
     CURSORS_OUT.mkdir(parents=True, exist_ok=True)
     FRAMES_OUT.mkdir(parents=True, exist_ok=True)
 
-    specs = [
-        ("ryb_arrow", "Normal Select", False, 0, lambda: [build_arrow()]),
-        ("ryb_hand", "Link Select", False, 0, lambda: [build_hand()]),
-        ("ryb_ibeam", "Text Select", False, 0, lambda: [build_ibeam()]),
-        ("ryb_working", "Working in Background", True, 110, lambda: [(hx, hy, f) for hx, hy, fs in [build_working_frames(7)] for f in fs]),
-        ("ryb_busy", "Busy", True, 110, lambda: [(hx, hy, f) for hx, hy, fs in [build_busy_frames(7)] for f in fs]),
-        ("ryb_help", "Help Select", False, 0, lambda: [build_help()]),
-        ("ryb_no", "Unavailable", False, 0, lambda: [build_color_silhouette("no_m.cur", CRIMSON, CRIMSON_HI)]),
-        ("ryb_cross", "Precision Select", False, 0, lambda: [build_cross()]),
-        ("ryb_ns", "Vertical Resize", False, 0, lambda: [build_ns()]),
-        ("ryb_ew", "Horizontal Resize", False, 0, lambda: [build_ew()]),
-        ("ryb_nwse", "Diagonal Resize 1", False, 0, lambda: [build_nwse()]),
-        ("ryb_nesw", "Diagonal Resize 2", False, 0, lambda: [build_nesw()]),
-        ("ryb_move", "Move", False, 0, lambda: [build_move()]),
-        ("ryb_up", "Alternate Select", False, 0, lambda: [build_up()]),
-        ("ryb_pen", "Handwriting", False, 0, lambda: [build_pen()]),
-    ]
-
     manifest = []
-    for name, role, animated, dur_ms, fn in specs:
-        results = fn()
-        hx, hy = results[0][0], results[0][1]
-        frames32 = [r[2] for r in results]
+    for name, role, animated, dur_ms in CURSOR_SPECS:
+        hx32, hy32, frames32 = render_cursor_at_size(name, 32)
+        _hx96, _hy96, frames96 = render_cursor_at_size(name, 96)
 
-        # Display frame: for hourglasses show frame 2 (mid-drain) on static PNG so it looks lively
         display_idx = 2 if animated and len(frames32) > 2 else 0
-        f_disp = frames32[display_idx]
-        f_disp.save(CURSORS_OUT / f"{name}_32.png", "PNG")
-        f_disp.resize((96, 96), Image.Resampling.NEAREST).save(CURSORS_OUT / f"{name}.png", "PNG")
+        frames32[display_idx].save(CURSORS_OUT / f"{name}_32.png", "PNG")
+        frames96[display_idx].save(CURSORS_OUT / f"{name}.png", "PNG")
 
         gif_file = None
         if animated:
             for old in FRAMES_OUT.glob(f"{name}_*.png"):
                 old.unlink()
             gif_file = f"{name}.gif"
-            save_gif(frames32, CURSORS_OUT / gif_file, dur_ms)
+            save_gif(frames96, CURSORS_OUT / gif_file, dur_ms)
             for idx, fr in enumerate(frames32):
                 fr.save(FRAMES_OUT / f"{name}_{idx}.png", "PNG")
 
         manifest.append({
             "name": name,
             "role": role,
-            "hotspot": [int(hx), int(hy)],
+            "hotspot": [int(hx32), int(hy32)],
             "animated": animated,
             "frames": len(frames32),
             "png": f"{name}.png",
@@ -754,9 +1197,10 @@ def main() -> None:
 
     (CURSORS_OUT / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     build_contact_sheet(manifest)
-    print(f"Built {len(manifest)} authentic Windows 98-style Throwback RYB pixel cursors.")
+    build_hourglass_qa_sheet()
+    print(f"Built {len(manifest)} native multi-resolution Throwback RYB cursors.")
     for m in manifest:
-        print(f"  {m['name']:12s} hotspot={m['hotspot']} frames={m['frames']}")
+        print(f"  {m['name']:12s} hotspot32={m['hotspot']} frames={m['frames']}")
 
 
 if __name__ == "__main__":

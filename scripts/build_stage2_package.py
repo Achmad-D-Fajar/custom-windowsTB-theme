@@ -29,11 +29,17 @@ import io
 import json
 import shutil
 import struct
+import sys
 import uuid
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+from build_win98_ryb_cursors import render_cursor_at_size
 
 ROOT = Path(__file__).resolve().parent.parent
 PREVIEW_ASSETS = ROOT / "preview" / "assets"
@@ -263,6 +269,81 @@ def encode_ico_bytes(src50: Image.Image) -> bytes:
 # Builders
 # ---------------------------------------------------------------------------
 
+def encode_cur_native(name: str, sizes: tuple[int, ...] = CUR_SIZES) -> bytes:
+    """Encode multi-size Windows .cur (idType=2) using natively rendered sharp frames."""
+    payloads: list[tuple[int, int, int, int, bytes]] = []
+    for sz in sizes:
+        hx, hy, frames = render_cursor_at_size(name, sz)
+        im = frames[0]
+        dib = encode_dib_32bpp(im)
+        payloads.append((sz, sz, hx, hy, dib))
+
+    out = bytearray()
+    out += struct.pack("<HHH", 0, 2, len(payloads))  # ICONDIR (idType=2 for CUR)
+    offset = 6 + 16 * len(payloads)
+    for w, h, shx, shy, data in payloads:
+        bw = 0 if w >= 256 else w
+        bh = 0 if h >= 256 else h
+        out += struct.pack("<BBBBHHII", bw, bh, 0, 0, shx, shy, len(data), offset)
+        offset += len(data)
+    for _w, _h, _hx, _hy, data in payloads:
+        out += data
+    return bytes(out)
+
+
+def encode_ani_native(name: str, sizes: tuple[int, ...] = ANI_SIZES, jiffies: int = 7) -> bytes:
+    """Encode RIFF ACON .ani containing multi-size natively rendered sharp .cur frame chunks."""
+    by_size: dict[int, tuple[int, int, list[Image.Image]]] = {}
+    n = 0
+    for sz in sizes:
+        hx, hy, frames = render_cursor_at_size(name, sz)
+        by_size[sz] = (hx, hy, frames)
+        if n == 0:
+            n = len(frames)
+        else:
+            assert len(frames) == n, f"Frame count mismatch for {name}@{sz}"
+
+    anih_data = struct.pack(
+        "<IIIIIIIII",
+        36,   # cbSize
+        n,    # nFrames
+        n,    # nSteps
+        0,    # cx (unused with bfAttributes=1)
+        0,    # cy
+        0,    # cBitCount
+        0,    # cPlanes
+        jiffies,  # iDispRate (1 jiffy = 1/60s -> 7 = ~117ms)
+        1,    # bfAttributes (AF_ICON)
+    )
+    anih_chunk = b"anih" + struct.pack("<I", len(anih_data)) + anih_data
+
+    fram_body = bytearray(b"fram")
+    for frame_idx in range(n):
+        payloads: list[tuple[int, int, int, int, bytes]] = []
+        for sz in sizes:
+            hx, hy, frames = by_size[sz]
+            dib = encode_dib_32bpp(frames[frame_idx])
+            payloads.append((sz, sz, hx, hy, dib))
+        cur_out = bytearray()
+        cur_out += struct.pack("<HHH", 0, 2, len(payloads))
+        offset = 6 + 16 * len(payloads)
+        for w, h, shx, shy, data in payloads:
+            bw = 0 if w >= 256 else w
+            bh = 0 if h >= 256 else h
+            cur_out += struct.pack("<BBBBHHII", bw, bh, 0, 0, shx, shy, len(data), offset)
+            offset += len(data)
+        for _w, _h, _hx, _hy, data in payloads:
+            cur_out += data
+        cur_data = bytes(cur_out)
+        fram_body += b"icon" + struct.pack("<I", len(cur_data)) + cur_data
+        if len(cur_data) & 1:
+            fram_body += b"\x00"  # RIFF word-alignment pad
+    fram_list = b"LIST" + struct.pack("<I", len(fram_body)) + bytes(fram_body)
+
+    acon_body = b"ACON" + anih_chunk + fram_list
+    return b"RIFF" + struct.pack("<I", len(acon_body)) + acon_body
+
+
 def build_cursors() -> list[str]:
     out_dir = PKG_ROOT / "Cursors"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -270,17 +351,14 @@ def build_cursors() -> list[str]:
     built = []
     for c in manifest:
         name = c["name"]
-        hx, hy = int(c["hotspot"][0]), int(c["hotspot"][1])
         if c["animated"]:
-            frame_files = sorted(FRAMES_SRC.glob(f"{name}_*.png"), key=lambda p: int(p.stem.rsplit("_", 1)[1]))
-            frames = [Image.open(fp).convert("RGBA") for fp in frame_files]
-            ani_bytes = encode_ani_bytes(frames, hx, hy, jiffies=7)
+            ani_bytes = encode_ani_native(name, sizes=ANI_SIZES, jiffies=7)
+            assert len(ani_bytes) <= 2 * 1024 * 1024, f"{name}.ani exceeded 2 MB: {len(ani_bytes)}"
             dst = out_dir / f"{name}.ani"
             dst.write_bytes(ani_bytes)
             built.append(dst.name)
         else:
-            with Image.open(CURSORS_SRC / c["png32"]) as im:
-                cur_bytes = encode_cur_bytes(im.convert("RGBA"), hx, hy, sizes=CUR_SIZES)
+            cur_bytes = encode_cur_native(name, sizes=CUR_SIZES)
             dst = out_dir / f"{name}.cur"
             dst.write_bytes(cur_bytes)
             built.append(dst.name)
@@ -289,18 +367,20 @@ def build_cursors() -> list[str]:
 
 
 def export_qa_cursors_80px(manifest: list[dict]) -> Path:
-    """Render all 15 compiled cursors at exact native 80x80 on split dark/light halves."""
+    """Render all 15 native 80x80 cursors on split dark/light halves + 4x zoomed closeups."""
     cols, rows = 5, 3
     cell_w, cell_h = 200, 128
+    zoom_h = 152
     pad = 16
     sheet_w = cols * cell_w + (cols + 1) * pad
-    sheet_h = rows * cell_h + (rows + 1) * pad
-    dark_bg = (6, 16, 48, 255)    # #061030
+    sheet_h = rows * cell_h + (rows + 1) * pad + zoom_h + pad
+    dark_bg = (6, 16, 48, 255)       # #061030
     light_bg = (244, 242, 232, 255)  # #F4F2E8
-    rule = (42, 82, 200, 255)     # #2A52C8
+    rule = (42, 82, 200, 255)        # #2A52C8
     sheet = Image.new("RGBA", (sheet_w, sheet_h), (11, 27, 77, 255))
     draw = ImageDraw.Draw(sheet)
 
+    rendered80: dict[str, tuple[int, int, Image.Image]] = {}
     for idx, c in enumerate(manifest):
         name = c["name"]
         col = idx % cols
@@ -312,14 +392,34 @@ def export_qa_cursors_80px(manifest: list[dict]) -> Path:
         draw.rectangle([x0 + half_w, y0, x0 + cell_w - 1, y0 + cell_h - 1], fill=light_bg)
         draw.rectangle([x0, y0, x0 + cell_w - 1, y0 + cell_h - 1], outline=rule, width=1)
 
-        with Image.open(CURSORS_SRC / c["png32"]) as im:
-            cur80 = scale_cursor_sharp(im.convert("RGBA"), 80)
+        hx80, hy80, frames80 = render_cursor_at_size(name, 80)
+        disp_idx = 2 if c["animated"] and len(frames80) > 2 else 0
+        cur80 = frames80[disp_idx]
+        rendered80[name] = (hx80, hy80, cur80)
 
         cy = y0 + 14
         sheet.alpha_composite(cur80, (x0 + (half_w - 80) // 2, cy))
         sheet.alpha_composite(cur80, (x0 + half_w + (half_w - 80) // 2, cy))
         draw.text((x0 + 8, y0 + cell_h - 20), f"{name} (80px)", fill=(244, 242, 232, 255))
-        draw.text((x0 + half_w + 8, y0 + cell_h - 20), f"{c['hotspot'][0]},{c['hotspot'][1]}", fill=(6, 16, 48, 255))
+        draw.text((x0 + half_w + 8, y0 + cell_h - 20), f"{hx80},{hy80}", fill=(6, 16, 48, 255))
+
+    # Bottom row: 4x zoomed detail closeups of critical tips/curves/corners
+    zoom_specs = [
+        ("ryb_arrow", (0, 2, 30, 32), "arrow tip 4x"),
+        ("ryb_hand", (10, 0, 40, 30), "hand top 4x"),
+        ("ryb_no", (4, 4, 34, 34), "no curve 4x"),
+        ("ryb_nwse", (4, 4, 34, 34), "nwse tip 4x"),
+        ("ryb_pen", (0, 0, 30, 30), "pen nib 4x"),
+    ]
+    zy0 = pad + rows * (cell_h + pad)
+    for col, (zname, crop_box, zlabel) in enumerate(zoom_specs):
+        x0 = pad + col * (cell_w + pad)
+        draw.rectangle([x0, zy0, x0 + cell_w - 1, zy0 + zoom_h - 1], fill=light_bg, outline=rule, width=1)
+        _hx, _hy, im80 = rendered80[zname]
+        patch = im80.crop(crop_box).resize((120, 120), Image.Resampling.NEAREST)
+        sheet.alpha_composite(patch, (x0 + (cell_w - 120) // 2, zy0 + 6))
+        draw.rectangle([x0, zy0 + zoom_h - 24, x0 + cell_w - 1, zy0 + zoom_h - 1], fill=dark_bg)
+        draw.text((x0 + 8, zy0 + zoom_h - 18), zlabel, fill=(244, 242, 232, 255))
 
     out_path = PREVIEW_ASSETS / "qa_cursors_80px.png"
     sheet.save(out_path, format="PNG")

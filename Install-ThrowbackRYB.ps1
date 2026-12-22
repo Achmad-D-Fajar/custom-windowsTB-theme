@@ -4,11 +4,15 @@
 #   powershell -ExecutionPolicy Bypass -File .\Install-ThrowbackRYB.ps1 -Variant Contrast
 #   powershell -ExecutionPolicy Bypass -File .\Install-ThrowbackRYB.ps1 -LightApps
 #   powershell -ExecutionPolicy Bypass -File .\Install-ThrowbackRYB.ps1 -SkipTerminal
+#   powershell -ExecutionPolicy Bypass -File .\Install-ThrowbackRYB.ps1 -CursorsOnly -CursorSize 64
 param(
     [ValidateSet("Dark", "Contrast")]
     [string]$Variant = "Dark",
     [switch]$LightApps,
-    [switch]$SkipTerminal
+    [switch]$SkipTerminal,
+    [ValidateSet(0, 32, 48, 64, 80, 96, 128)]
+    [int]$CursorSize = 0,
+    [switch]$CursorsOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -35,6 +39,94 @@ $PersKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
 $DwmKey = "HKCU:\Software\Microsoft\Windows\DWM"
 $AccentKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent"
 $ThemesKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes"
+$CursorsKey = "HKCU:\Control Panel\Cursors"
+$SchemesKey = "HKCU:\Control Panel\Cursors\Schemes"
+$AccessKey = "HKCU:\Software\Microsoft\Accessibility"
+
+if (-not ([System.Management.Automation.PSTypeName]"ThrowbackRybWin32V2").Type) {
+    Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public static class ThrowbackRybWin32V2 {
+    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
+    public static extern IntPtr SendMessageTimeout(
+        IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam,
+        uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
+    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
+    public static extern IntPtr SendMessageTimeout(
+        IntPtr hWnd, uint Msg, UIntPtr wParam, IntPtr lParam,
+        uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool SystemParametersInfo(
+        uint uiAction, uint uiParam, IntPtr pvParam, uint fWinIni);
+}
+"@
+}
+
+function Set-ThrowbackRybCursors {
+    param(
+        [string]$CursorDir,
+        [int]$Size
+    )
+    New-Item -Path $CursorsKey -Force | Out-Null
+    New-Item -Path $SchemesKey -Force | Out-Null
+
+    $map = [ordered]@{
+        Arrow       = Join-Path $CursorDir "ryb_arrow.cur"
+        Help        = Join-Path $CursorDir "ryb_help.cur"
+        AppStarting = Join-Path $CursorDir "ryb_working.ani"
+        Wait        = Join-Path $CursorDir "ryb_busy.ani"
+        Crosshair   = Join-Path $CursorDir "ryb_cross.cur"
+        IBeam       = Join-Path $CursorDir "ryb_ibeam.cur"
+        NWPen       = Join-Path $CursorDir "ryb_pen.cur"
+        No          = Join-Path $CursorDir "ryb_no.cur"
+        SizeNS      = Join-Path $CursorDir "ryb_ns.cur"
+        SizeWE      = Join-Path $CursorDir "ryb_ew.cur"
+        SizeNWSE    = Join-Path $CursorDir "ryb_nwse.cur"
+        SizeNESW    = Join-Path $CursorDir "ryb_nesw.cur"
+        SizeAll     = Join-Path $CursorDir "ryb_move.cur"
+        UpArrow     = Join-Path $CursorDir "ryb_up.cur"
+        Hand        = Join-Path $CursorDir "ryb_hand.cur"
+    }
+
+    Set-ItemProperty -Path $CursorsKey -Name "(default)" -Value "Throwback RYB 85"
+    Set-ItemProperty -Path $CursorsKey -Name "Scheme Source" -Value 1 -Type DWord
+    foreach ($entry in $map.GetEnumerator()) {
+        Set-ItemProperty -Path $CursorsKey -Name $entry.Key -Value $entry.Value -Type String
+    }
+
+    if ($Size -gt 0) {
+        Set-ItemProperty -Path $CursorsKey -Name "CursorBaseSize" -Value $Size -Type DWord
+        New-Item -Path $AccessKey -Force | Out-Null
+        $accSize = [int]($Size / 16) - 1
+        Set-ItemProperty -Path $AccessKey -Name "CursorSize" -Value $accSize -Type DWord
+    }
+
+    $schemeList = ($map.Values) -join ","
+    Set-ItemProperty -Path $SchemesKey -Name "Throwback RYB 85" -Value $schemeList -Type String
+
+    # SPI_SETCURSORS (0x0057) with SPIF_UPDATEINIFILE | SPIF_SENDCHANGE (0x03)
+    $ok = [ThrowbackRybWin32V2]::SystemParametersInfo(0x0057, 0, [IntPtr]::Zero, 0x03)
+    if (-not $ok) {
+        Write-Warning "SystemParametersInfo(SPI_SETCURSORS) returned false; cursors may update after sign-out."
+    }
+
+    $activeBase = (Get-ItemProperty -Path $CursorsKey -Name "CursorBaseSize" -ErrorAction SilentlyContinue).CursorBaseSize
+    Write-Output "Applied Throwback RYB 85 cursors directly (CursorBaseSize=$activeBase)."
+    Write-Output "Tip: Resize without resetting via: .\Install-ThrowbackRYB.ps1 -CursorsOnly -CursorSize <32|48|64|80|96|128>"
+}
+
+if ($CursorsOnly) {
+    $curSrc = Join-Path $PkgSrc "Cursors"
+    $curDst = Join-Path $PkgDst "Cursors"
+    if (-not (Test-Path $curSrc)) {
+        throw "Missing dist\ThrowbackRYB\Cursors. Run scripts\build_stage2_package.py first."
+    }
+    New-Item -ItemType Directory -Force -Path $curDst | Out-Null
+    Copy-Item -Path (Join-Path $curSrc "*") -Destination $curDst -Force
+    Set-ThrowbackRybCursors -CursorDir $curDst -Size $CursorSize
+    exit 0
+}
 
 # Find Windows Terminal settings.json if installed
 $TermSettings = Get-ChildItem "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal*\LocalState\settings.json" -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -171,26 +263,13 @@ Set-ItemProperty -Path $AccentKey -Name "StartColorMenu" -Value 0xFFA73100 -Type
 )
 Set-ItemProperty -Path $AccentKey -Name "AccentPalette" -Value $cobaltPalette -Type Binary
 
-# 6. Broadcast DWM & ImmersiveColorSet updates so active/inactive window borders refresh immediately
-if (-not ([System.Management.Automation.PSTypeName]"ThrowbackRybWin32").Type) {
-    Add-Type -TypeDefinition @"
-using System;
-using System.Runtime.InteropServices;
-public static class ThrowbackRybWin32 {
-    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
-    public static extern IntPtr SendMessageTimeout(
-        IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam,
-        uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
-    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
-    public static extern IntPtr SendMessageTimeout(
-        IntPtr hWnd, uint Msg, UIntPtr wParam, IntPtr lParam,
-        uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
-}
-"@
-}
+# 6. Force-apply all 15 Throwback RYB cursors directly (overrides Accessibility *_eoa.cur)
+Set-ThrowbackRybCursors -CursorDir (Join-Path $PkgDst "Cursors") -Size $CursorSize
+
+# 7. Broadcast DWM & ImmersiveColorSet updates so active/inactive window borders refresh immediately
 $res = [UIntPtr]::Zero
-[ThrowbackRybWin32]::SendMessageTimeout([IntPtr]0xffff, 0x001A, [UIntPtr]::Zero, "ImmersiveColorSet", 0x0002, 2000, [ref]$res) | Out-Null
-[ThrowbackRybWin32]::SendMessageTimeout([IntPtr]0xffff, 0x0320, [UIntPtr]::Zero, [IntPtr]::Zero, 0x0002, 2000, [ref]$res) | Out-Null
+[ThrowbackRybWin32V2]::SendMessageTimeout([IntPtr]0xffff, 0x001A, [UIntPtr]::Zero, "ImmersiveColorSet", 0x0002, 2000, [ref]$res) | Out-Null
+[ThrowbackRybWin32V2]::SendMessageTimeout([IntPtr]0xffff, 0x0320, [UIntPtr]::Zero, [IntPtr]::Zero, 0x0002, 2000, [ref]$res) | Out-Null
 RUNDLL32.EXE user32.dll,UpdatePerUserSystemParameters 1, True | Out-Null
 
 Write-Output "Activated: $targetTheme"

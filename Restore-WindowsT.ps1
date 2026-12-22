@@ -74,23 +74,30 @@ if ((Test-Path $TermBackupPath) -and $TermSettings) {
     Write-Output "Restored Windows Terminal settings.json from backup."
 }
 
+# Clean up registered Throwback RYB 85 cursor scheme
+Remove-ItemProperty -Path "HKCU:\Control Panel\Cursors\Schemes" -Name "Throwback RYB 85" -ErrorAction SilentlyContinue
+
 if (Test-Path $restoreTheme) {
     Start-Process -FilePath $restoreTheme
     Start-Sleep -Seconds 2
-    if (-not ([System.Management.Automation.PSTypeName]"ThrowbackRybWin32Restore").Type) {
+    if (-not ([System.Management.Automation.PSTypeName]"ThrowbackRybWin32RestoreV2").Type) {
         Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
-public static class ThrowbackRybWin32Restore {
+public static class ThrowbackRybWin32RestoreV2 {
     [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
     public static extern IntPtr SendMessageTimeout(
         IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam,
         uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool SystemParametersInfo(
+        uint uiAction, uint uiParam, IntPtr pvParam, uint fWinIni);
 }
 "@
     }
     $res = [UIntPtr]::Zero
-    [ThrowbackRybWin32Restore]::SendMessageTimeout([IntPtr]0xffff, 0x001A, [UIntPtr]::Zero, "ImmersiveColorSet", 0x0002, 2000, [ref]$res) | Out-Null
+    [ThrowbackRybWin32RestoreV2]::SendMessageTimeout([IntPtr]0xffff, 0x001A, [UIntPtr]::Zero, "ImmersiveColorSet", 0x0002, 2000, [ref]$res) | Out-Null
+    [ThrowbackRybWin32RestoreV2]::SystemParametersInfo(0x0057, 0, [IntPtr]::Zero, 0x03) | Out-Null
     RUNDLL32.EXE user32.dll,UpdatePerUserSystemParameters 1, True | Out-Null
     Write-Output "Restored theme: $restoreTheme"
 } else {

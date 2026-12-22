@@ -58,9 +58,14 @@ powershell -ExecutionPolicy Bypass -File .\Install-ThrowbackRYB.ps1 -Variant Con
 powershell -ExecutionPolicy Bypass -File .\Install-ThrowbackRYB.ps1 -LightApps
 powershell -ExecutionPolicy Bypass -File .\Install-ThrowbackRYB.ps1 -SkipTerminal
 
+# Resize cursors cleanly without Windows resetting them to default (*_eoa.cur):
+powershell -ExecutionPolicy Bypass -File .\Install-ThrowbackRYB.ps1 -CursorsOnly -CursorSize 64
+
 # Roll back completely to your backed-up setup anytime:
 powershell -ExecutionPolicy Bypass -File .\Restore-WindowsT.ps1
 ```
+
+> **Note on Windows 11 cursor size:** Using the Settings → Accessibility → Mouse pointer size slider overwrites custom schemes with default `*_eoa.cur` pointers. Use `-CursorsOnly -CursorSize <32|48|64|80|96|128>` (or re-run `Install-ThrowbackRYB.ps1`) to resize while keeping Throwback RYB cursors. The scheme is also saved as **Throwback RYB 85** under Control Panel → Mouse → Pointers.
 
 You can also install the core Aero Dark theme without modifying Windows Terminal or registry accent toggles by double-clicking `dist/Throwback-RYB-Dark.deskthemepack`.
 

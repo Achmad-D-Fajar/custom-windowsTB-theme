@@ -214,66 +214,59 @@ def _build_arrow_native(
     y0: int | None = None,
     h_frac: float = 0.76,
 ) -> tuple[int, int, Image.Image]:
+    """Render classic Windows pointer with exact 22.5-deg bisector mirror symmetry."""
     border = _border_px(size)
     ax = max(2, int(round(size * 0.08))) if x0 is None else x0
     ay = max(2, int(round(size * 0.10))) if y0 is None else y0
     H = max(18, int(round(size * h_frac)))
-    body_h = int(round(H * 0.62))
-    y_wing = ay + body_h
-    y_bot = ay + H
 
-    # Classic Windows pointer proportion
-    y_left_bot = ay + int(round(H * 0.79))
-    stem_w = max(4, int(round(body_h * 0.34)))
-    if size >= 64:
-        stem_w = max(stem_w, int(round(size * 0.13)))
-    x_tail_r0 = ax + int(round(body_h * 0.56))
-    slope = 0.38  # dx per dy leaning slightly right
+    # Exact 22.5-degree angle bisector between left edge (0 deg) and right edge (45 deg)
+    theta = math.pi / 8.0
+    cos_t = math.cos(theta)
+    sin_t = math.sin(theta)
+    sqrt2 = math.sqrt(2.0)
 
-    # Build exact pixel-accurate silhouette mask
+    # Derive symmetric wing length L and vertical wing height body_h from total target height H
+    body_h = H / 1.48
+    L = body_h * sqrt2
+    stem_hw = max(1.6, L * 0.082)
+    u_notch = (body_h - stem_hw * sin_t) / cos_t
+    u_end = body_h * 1.48
+
+    # Build exact 22.5-deg mirror-symmetric silhouette mask
     mask = np.zeros((size, size), dtype=bool)
-    for y in range(ay, min(size, y_bot + 1)):
+    for y in range(ay, size):
         dy = y - ay
-        if y <= y_wing:
-            # Upper triangular arrow head: exact 45-deg right edge (1px step per row!)
-            xl = ax
-            xr = min(size - 1, ax + dy)
-            mask[y, xl : xr + 1] = True
-        else:
-            # Lower tail + left notch returning up-right from (ax, y_left_bot)
-            d_tail = y - y_wing
-            tr = int(round(x_tail_r0 + d_tail * slope))
-            tl = tr - stem_w
-            # Left wing notch (from left edge down to left corner y_left_bot)
-            if y <= y_left_bot:
-                notch_x = ax + int(round((y_left_bot - y) * 0.90))
-                if notch_x < tl:
-                    # Wait: classic notch rises up-right to meet tail left cleanly
-                    mask[y, ax : notch_x + 1] = True
-                else:
-                    mask[y, ax : min(size - 1, tr) + 1] = True
-                    continue
-            # Tail stem
-            mask[y, max(0, tl) : min(size - 1, tr) + 1] = True
+        for x in range(ax, size):
+            dx = x - ax
+            # Local coordinates aligned to the 22.5-deg arrow centerline
+            u = dx * sin_t + dy * cos_t
+            v = dx * cos_t - dy * sin_t  # v < 0 left half, v > 0 right half
 
-    # Ensure crisp continuous connection at the notch corner
+            in_head = False
+            if dx >= 0 and dy >= dx:
+                if v >= 0:
+                    in_head = dy <= body_h
+                else:
+                    in_head = (dx + dy) <= L
+
+            in_stem = (abs(v) <= stem_hw) and (u >= u_notch - 1.5) and (u <= u_end)
+            if in_head or in_stem:
+                mask[y, x] = True
+
     arr = _new_arr(size)
     ys, xs = np.where(mask)
     for y, x in zip(ys, xs):
         dy = y - ay
         dx = x - ax
-        # Check if pixel lies on the exterior border
         is_border = False
-        if dy == 0:
-            is_border = True
-        elif dy == 1:
+        if dy == 0 or dy == 1:
             is_border = True
         elif dy == 2 and size <= 80:
             is_border = (dx == 0 or dx == 2)
         elif dy == 2 and size >= 96:
             is_border = True
         else:
-            # Scan 4-neighbors within border distance
             for step in range(1, border + 1):
                 if (
                     y - step < 0 or y + step >= size or x - step < 0 or x + step >= size
@@ -286,15 +279,12 @@ def _build_arrow_native(
         if is_border:
             arr[y, x] = INK
         else:
-            # Subtle cobalt accent along the lower-right inner edge of the tail stem
-            d_tail = y - y_wing
-            tr = int(round(x_tail_r0 + d_tail * slope)) if y > y_wing else ax + dy
-            bevel_w = 1 if size <= 48 else max(2, size // 36)
-            if y > y_wing and x >= tr - border - bevel_w + 1:
+            u = dx * sin_t + dy * cos_t
+            v = dx * cos_t - dy * sin_t
+            # Thin, balanced 1px accent only on inner right stem & wing edge
+            if dy > body_h and (stem_hw - border - 1.0 <= v <= stem_hw):
                 arr[y, x] = COBALT
-            elif (y_wing - border - bevel_w + 1 <= y <= y_wing - border and x >= x_tail_r0):
-                arr[y, x] = BEVEL
-            elif dx >= dy - border - bevel_w + 1 and y <= y_wing:
+            elif v >= 0 and (body_h - border - 1.0 <= dy <= body_h - border):
                 arr[y, x] = BEVEL
             else:
                 arr[y, x] = PAPER
@@ -304,7 +294,6 @@ def _build_arrow_native(
     if ay + 1 < size and ax + 1 < size:
         arr[ay + 1, ax] = INK
         arr[ay + 1, ax + 1] = INK
-        # Clear any stray pixel right of apex row 0/1
         if ax + 1 < size:
             arr[ay, ax + 1 :] = TRANSP
         if ax + 2 < size:
@@ -382,39 +371,36 @@ def _build_hand_native(size: int) -> tuple[int, int, Image.Image]:
 
 
 def _build_ibeam_native(size: int) -> tuple[int, int, Image.Image]:
+    """Odd-symmetric vertical I-beam centered cleanly on cx."""
     border = _border_px(size)
     cx = size // 2
     cy = size // 2
     half_h = int(round(size * 0.35))
     top_y = cy - half_h
     bot_y = cy + half_h
-    stem_w = 2 if size <= 48 else (4 if size <= 80 else (5 if size <= 96 else 7))
-    sx0 = cx - stem_w // 2
-    sx1 = sx0 + stem_w - 1
+    stem_hw = 1 if size <= 80 else 2
+    sx0 = cx - stem_hw
+    sx1 = cx + stem_hw
     serif_hw = max(3, int(round(size * 0.14)))
     cap_t = max(2, int(round(size * 0.055)))
 
     fill = _new_arr(size)
-    # Central Warm Paper shaft
+    # Central Warm Paper shaft (strictly odd-symmetric around cx)
     for y in range(top_y + cap_t, bot_y - cap_t + 1):
         for x in range(sx0, sx1 + 1):
             fill[y, x] = BEVEL if x == sx1 else PAPER
 
-    # Smooth curved Amber Gold top & bottom serif brackets
+    # Symmetric flared Amber Gold top & bottom serif brackets
     for side in (-1, 1):
-        base_y = top_y if side == -1 else bot_y
-        # Outer flat wing bar
         for dy in range(cap_t):
-            y = top_y + dy if side == -1 else bot_y - dy
             shrink = 0 if dy == 0 else (1 if dy < cap_t - 1 else 2)
+            y = top_y + dy if side == -1 else bot_y - dy
             left_x = cx - serif_hw + shrink
             right_x = cx + serif_hw - shrink
             for x in range(left_x, right_x + 1):
-                if abs(x - cx) < max(1, stem_w // 2) and dy == 0:
-                    # Slight classic center notch
+                if abs(x - cx) < stem_hw and dy == 0:
                     continue
                 fill[y, x] = AMBER_HI if x < cx else (AMBER_DK if dy == cap_t - 1 else AMBER)
-        # Neck fillet tapering into shaft
         neck_y = top_y + cap_t if side == -1 else bot_y - cap_t
         for x in range(sx0 - 1, sx1 + 2):
             fill[neck_y, x] = AMBER_DK if side == 1 else AMBER
@@ -462,22 +448,21 @@ def _build_no_native(size: int) -> tuple[int, int, Image.Image]:
 
 
 def _build_cross_native(size: int) -> tuple[int, int, Image.Image]:
+    """Odd-symmetric crosshair centered strictly on (cx, cy)."""
     border = _border_px(size)
     cx = size // 2
     cy = size // 2
     half_span = int(round(size * 0.35))
-    arm_t = 2 if size <= 48 else (4 if size <= 96 else 5)
-    a0 = -(arm_t // 2)
-    a1 = a0 + arm_t - 1
+    arm_hw = 1 if size <= 80 else 2
 
     fill = _new_arr(size)
     for i in range(-half_span, half_span + 1):
-        for t in range(a0, a1 + 1):
+        for t in range(-arm_hw, arm_hw + 1):
             c = CYAN_HI if t <= 0 else CYAN
             fill[cy + t, cx + i] = c
             fill[cy + i, cx + t] = c
-    for ty in range(a0, a1 + 1):
-        for tx in range(a0, a1 + 1):
+    for ty in range(-arm_hw, arm_hw + 1):
+        for tx in range(-arm_hw, arm_hw + 1):
             fill[cy + ty, cx + tx] = SAND_HI
 
     im = _apply_outline_and_fill(fill, mode="8", thickness=border)

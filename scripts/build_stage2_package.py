@@ -2,22 +2,23 @@
 
 Uses the user-approved Stage 1 assets:
   - preview/assets/icons/native48/*.png    (tidied bold-outlined 50x50 Win98 icons)
-  - preview/assets/cursors/*_32.png        (tidied bold-outlined 32x32 Win98 cursors)
+  - preview/assets/cursors/*_32.png        (sharp 1px-outlined 32x32 Win98 cursors)
   - preview/assets/cursors/frames/*.png    (12-frame rotating hourglasses)
   - preview/assets/cursors/manifest.json   (verified hotspots)
-  - preview/assets/sounds/*.wav            (14 balanced stereo 16-bit 44.1 kHz WAVs)
+  - preview/assets/sounds/*.wav            (8 calm stereo 16-bit 44.1 kHz WAVs bundled)
   - C:\\Users\\user\\AppData\\Local\\Microsoft\\Windows\\Themes\\Windows T\\DesktopBackground\\* (4K originals)
   - palette.json                           (single-source token definitions)
 
 Produces in dist/:
-  - dist/ThrowbackRYB/Cursors/*.cur, *.ani (15 multi-size 32/64/96 uncompressed 32-bit DIB cursors)
+  - dist/ThrowbackRYB/Cursors/*.cur, *.ani (15 multi-size 32/48/64/80/96[/128] uncompressed 32-bit DIB cursors)
   - dist/ThrowbackRYB/Icons/*.ico          (8 multi-size 16/32/48/64/128/256 icons)
   - dist/ThrowbackRYB/DesktopBackground/*  (5 full 3840x2160 wallpapers in order)
-  - dist/ThrowbackRYB/Sounds/*.wav         (14 stereo 44.1 kHz WAVs)
+  - dist/ThrowbackRYB/Sounds/*.wav         (8 calm stereo 44.1 kHz WAVs)
   - dist/Throwback RYB Dark.theme          (Aero Dark theme referencing %LOCALAPPDATA%)
   - dist/Throwback RYB Contrast.theme      (Flat Contrast theme referencing %LOCALAPPDATA%)
   - dist/_cab_stage/Throwback RYB Dark.theme (relative paths for .deskthemepack)
   - dist/terminal-throwback-ryb.json       (Windows Terminal scheme, UI theme, and defaults)
+  - preview/assets/qa_cursors_80px.png     (all 15 compiled cursors rendered at native 80x80)
 
 Does NOT modify any live Windows files, registry keys, or Terminal settings.
 """
@@ -32,7 +33,7 @@ import uuid
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 PREVIEW_ASSETS = ROOT / "preview" / "assets"
@@ -53,6 +54,21 @@ WALLPAPER_MAP = [
     ("04_interface.jpg", "04 micros_1985_wallpapers_interface.jpg"),
     ("05_logopattern.jpg", "06 micros_1985_wallpapers_final_logopattern.jpg"),
 ]
+
+INK = (6, 10, 24, 255)
+CUR_SIZES = (32, 48, 64, 80, 96, 128)
+ANI_SIZES = (32, 48, 64, 80, 96)
+
+KEPT_SOUNDS = (
+    "s_31_startup_version.wav",
+    "s_ding2.wav",
+    "s_windows_default2.wav",
+    "s_windows_pop-up_blocked2.wav",
+    "s_windows_restore2.wav",
+    "ryb_usb_in.wav",
+    "ryb_usb_out.wav",
+    "ryb_recycle.wav",
+)
 
 # Stable deterministic GUIDs so re-installing updates cleanly without duplicating theme entries
 THEME_GUID_DARK = "{" + str(uuid.uuid5(uuid.NAMESPACE_DNS, "throwback-ryb-85-dark.local")).upper() + "}"
@@ -112,15 +128,48 @@ def encode_png_bytes(img: Image.Image) -> bytes:
     return buf.getvalue()
 
 
-def encode_cur_bytes(img32: Image.Image, hx: int, hy: int, sizes: tuple[int, ...] = (32, 64, 96)) -> bytes:
-    """Encode multi-size Windows .cur (idType=2) with uncompressed 32bpp DIBs & scaled hotspots."""
+def ensure_sharp_ink_rim(img: Image.Image) -> Image.Image:
+    """Force every opaque pixel 4-adjacent to transparency to crisp #060A18 INK."""
+    rgba = np.array(img.convert("RGBA"), dtype=np.uint8)
+    op = rgba[:, :, 3] > 0
+    tr = ~op
+    adj = np.zeros_like(op)
+    adj[1:] |= tr[:-1]
+    adj[:-1] |= tr[1:]
+    adj[:, 1:] |= tr[:, :-1]
+    adj[:, :-1] |= tr[:, 1:]
+    rim = op & adj
+    rgba[rim, 0] = INK[0]
+    rgba[rim, 1] = INK[1]
+    rgba[rim, 2] = INK[2]
+    rgba[rim, 3] = 255
+    return Image.fromarray(rgba, mode="RGBA")
+
+
+def scale_cursor_sharp(img32: Image.Image, target_size: int) -> Image.Image:
+    """Scale a 32x32 cursor sharply using NEAREST + binary alpha + crisp INK rim on fractional scales."""
+    src = img32.convert("RGBA")
+    arr = np.array(src, dtype=np.uint8)
+    alpha = np.where(arr[:, :, 3] >= 128, 255, 0).astype(np.uint8)
+    arr[:, :, 3] = alpha
+    clean32 = Image.fromarray(arr, mode="RGBA")
+    if target_size == 32:
+        return clean32
+    scaled = clean32.resize((target_size, target_size), Image.Resampling.NEAREST)
+    s_arr = np.array(scaled, dtype=np.uint8)
+    s_arr[:, :, 3] = np.where(s_arr[:, :, 3] >= 128, 255, 0).astype(np.uint8)
+    out = Image.fromarray(s_arr, mode="RGBA")
+    if target_size % 32 != 0:
+        out = ensure_sharp_ink_rim(out)
+    return out
+
+
+def encode_cur_bytes(img32: Image.Image, hx: int, hy: int, sizes: tuple[int, ...] = CUR_SIZES) -> bytes:
+    """Encode multi-size Windows .cur (idType=2) with sharp uncompressed 32bpp DIBs & scaled hotspots."""
     payloads: list[tuple[int, int, int, int, bytes]] = []
     for sz in sizes:
         scale = sz / 32.0
-        if sz == 32:
-            im = img32.convert("RGBA")
-        else:
-            im = img32.convert("RGBA").resize((sz, sz), Image.Resampling.NEAREST)
+        im = scale_cursor_sharp(img32, sz)
         shx = max(0, min(sz - 1, int(round(hx * scale))))
         shy = max(0, min(sz - 1, int(round(hy * scale))))
         dib = encode_dib_32bpp(im)
@@ -140,7 +189,7 @@ def encode_cur_bytes(img32: Image.Image, hx: int, hy: int, sizes: tuple[int, ...
 
 
 def encode_ani_bytes(frames32: list[Image.Image], hx: int, hy: int, jiffies: int = 7) -> bytes:
-    """Encode RIFF ACON .ani containing multi-size (32/64/96) .cur frame chunks."""
+    """Encode RIFF ACON .ani containing multi-size (32/48/64/80/96) sharp .cur frame chunks."""
     n = len(frames32)
     anih_data = struct.pack(
         "<IIIIIIIII",
@@ -158,7 +207,7 @@ def encode_ani_bytes(frames32: list[Image.Image], hx: int, hy: int, jiffies: int
 
     fram_body = bytearray(b"fram")
     for fr in frames32:
-        cur_data = encode_cur_bytes(fr, hx, hy, sizes=(32, 64, 96))
+        cur_data = encode_cur_bytes(fr, hx, hy, sizes=ANI_SIZES)
         fram_body += b"icon" + struct.pack("<I", len(cur_data)) + cur_data
         if len(cur_data) & 1:
             fram_body += b"\x00"  # RIFF word-alignment pad
@@ -231,11 +280,50 @@ def build_cursors() -> list[str]:
             built.append(dst.name)
         else:
             with Image.open(CURSORS_SRC / c["png32"]) as im:
-                cur_bytes = encode_cur_bytes(im.convert("RGBA"), hx, hy, sizes=(32, 64, 96))
+                cur_bytes = encode_cur_bytes(im.convert("RGBA"), hx, hy, sizes=CUR_SIZES)
             dst = out_dir / f"{name}.cur"
             dst.write_bytes(cur_bytes)
             built.append(dst.name)
+    export_qa_cursors_80px(manifest)
     return built
+
+
+def export_qa_cursors_80px(manifest: list[dict]) -> Path:
+    """Render all 15 compiled cursors at exact native 80x80 on split dark/light halves."""
+    cols, rows = 5, 3
+    cell_w, cell_h = 200, 128
+    pad = 16
+    sheet_w = cols * cell_w + (cols + 1) * pad
+    sheet_h = rows * cell_h + (rows + 1) * pad
+    dark_bg = (6, 16, 48, 255)    # #061030
+    light_bg = (244, 242, 232, 255)  # #F4F2E8
+    rule = (42, 82, 200, 255)     # #2A52C8
+    sheet = Image.new("RGBA", (sheet_w, sheet_h), (11, 27, 77, 255))
+    draw = ImageDraw.Draw(sheet)
+
+    for idx, c in enumerate(manifest):
+        name = c["name"]
+        col = idx % cols
+        row = idx // cols
+        x0 = pad + col * (cell_w + pad)
+        y0 = pad + row * (cell_h + pad)
+        half_w = cell_w // 2
+        draw.rectangle([x0, y0, x0 + half_w - 1, y0 + cell_h - 1], fill=dark_bg)
+        draw.rectangle([x0 + half_w, y0, x0 + cell_w - 1, y0 + cell_h - 1], fill=light_bg)
+        draw.rectangle([x0, y0, x0 + cell_w - 1, y0 + cell_h - 1], outline=rule, width=1)
+
+        with Image.open(CURSORS_SRC / c["png32"]) as im:
+            cur80 = scale_cursor_sharp(im.convert("RGBA"), 80)
+
+        cy = y0 + 14
+        sheet.alpha_composite(cur80, (x0 + (half_w - 80) // 2, cy))
+        sheet.alpha_composite(cur80, (x0 + half_w + (half_w - 80) // 2, cy))
+        draw.text((x0 + 8, y0 + cell_h - 20), f"{name} (80px)", fill=(244, 242, 232, 255))
+        draw.text((x0 + half_w + 8, y0 + cell_h - 20), f"{c['hotspot'][0]},{c['hotspot'][1]}", fill=(6, 16, 48, 255))
+
+    out_path = PREVIEW_ASSETS / "qa_cursors_80px.png"
+    sheet.save(out_path, format="PNG")
+    return out_path
 
 
 def build_icons() -> list[str]:
@@ -270,14 +358,13 @@ def copy_wallpapers() -> list[str]:
 def copy_sounds() -> list[str]:
     out_dir = PKG_ROOT / "Sounds"
     out_dir.mkdir(parents=True, exist_ok=True)
-    manifest = json.loads((SOUNDS_SRC / "manifest.json").read_text(encoding="utf-8"))
     copied = []
-    for s in manifest:
-        src = SOUNDS_SRC / s["file"]
+    for fname in KEPT_SOUNDS:
+        src = SOUNDS_SRC / fname
         if not src.exists():
             raise FileNotFoundError(f"Missing WAV: {src}")
-        shutil.copy2(src, out_dir / s["file"])
-        copied.append(s["file"])
+        shutil.copy2(src, out_dir / fname)
+        copied.append(fname)
     return copied
 
 
@@ -410,13 +497,13 @@ def render_theme_ini(
         "SchemeName=Throwback RYB 85",
         "",
         r"[AppEvents\Schemes\Apps\.Default\.Default]",
-        f"DefaultValue={p}Sounds\\s_windows_default2.wav",
+        "DefaultValue=",
         r"[AppEvents\Schemes\Apps\.Default\ChangeTheme]",
         f"DefaultValue={p}Sounds\\s_31_startup_version.wav",
         r"[AppEvents\Schemes\Apps\.Default\CriticalBatteryAlarm]",
         f"DefaultValue={p}Sounds\\s_windows_pop-up_blocked2.wav",
         r"[AppEvents\Schemes\Apps\.Default\LowBatteryAlarm]",
-        f"DefaultValue={p}Sounds\\ryb_notify.wav",
+        "DefaultValue=",
         r"[AppEvents\Schemes\Apps\.Default\DeviceConnect]",
         f"DefaultValue={p}Sounds\\ryb_usb_in.wav",
         r"[AppEvents\Schemes\Apps\.Default\DeviceDisconnect]",
@@ -424,25 +511,25 @@ def render_theme_ini(
         r"[AppEvents\Schemes\Apps\.Default\MailBeep]",
         f"DefaultValue={p}Sounds\\s_ding2.wav",
         r"[AppEvents\Schemes\Apps\.Default\SystemAsterisk]",
-        f"DefaultValue={p}Sounds\\ryb_notify.wav",
+        "DefaultValue=",
         r"[AppEvents\Schemes\Apps\.Default\SystemExclamation]",
-        f"DefaultValue={p}Sounds\\s_windows_pop-up_blocked2.wav",
+        "DefaultValue=",
         r"[AppEvents\Schemes\Apps\.Default\SystemHand]",
         f"DefaultValue={p}Sounds\\s_windows_pop-up_blocked2.wav",
         r"[AppEvents\Schemes\Apps\.Default\SystemNotification]",
-        f"DefaultValue={p}Sounds\\ryb_notify.wav",
+        f"DefaultValue={p}Sounds\\s_ding2.wav",
         r"[AppEvents\Schemes\Apps\.Default\WindowsUAC]",
         f"DefaultValue={p}Sounds\\s_windows_restore2.wav",
         r"[AppEvents\Schemes\Apps\.Default\Minimize]",
-        f"DefaultValue={p}Sounds\\ryb_minimize.wav",
+        "DefaultValue=",
         r"[AppEvents\Schemes\Apps\.Default\Maximize]",
-        f"DefaultValue={p}Sounds\\ryb_maximize.wav",
+        "DefaultValue=",
         r"[AppEvents\Schemes\Apps\.Default\Open]",
-        f"DefaultValue={p}Sounds\\ryb_open.wav",
+        "DefaultValue=",
         r"[AppEvents\Schemes\Apps\.Default\Close]",
-        f"DefaultValue={p}Sounds\\ryb_close.wav",
+        "DefaultValue=",
         r"[AppEvents\Schemes\Apps\.Default\MenuCommand]",
-        f"DefaultValue={p}Sounds\\ryb_menu_cmd.wav",
+        "DefaultValue=",
         r"[AppEvents\Schemes\Apps\Explorer\EmptyRecycleBin]",
         f"DefaultValue={p}Sounds\\ryb_recycle.wav",
     ]

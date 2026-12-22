@@ -52,24 +52,24 @@
     "event": "Device Connect (USB In)",
     "source": "Synthesized FM",
     "duration": 0.32,
-    "rms": 0.0317,
-    "peak": 0.1144
+    "rms": 0.012,
+    "peak": 0.0433
   },
   {
     "file": "ryb_usb_out.wav",
     "event": "Device Disconnect (USB Out)",
     "source": "Synthesized FM",
     "duration": 0.32,
-    "rms": 0.0317,
-    "peak": 0.1136
+    "rms": 0.012,
+    "peak": 0.043
   },
   {
     "file": "ryb_recycle.wav",
     "event": "Empty Recycle Bin",
     "source": "Synthesized FM",
     "duration": 0.42,
-    "rms": 0.0317,
-    "peak": 0.1511
+    "rms": 0.012,
+    "peak": 0.0572
   },
   {
     "file": "ryb_minimize.wav",

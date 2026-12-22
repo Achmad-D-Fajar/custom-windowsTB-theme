@@ -7,12 +7,12 @@ A zero-third-party-software **Windows 11 native theme suite** inspired by the 19
 - **Dual Native `.theme` Files (`dist/`):**
   - `Throwback RYB Dark.theme` — Daily-driver Aero Dark (`AppMode=Dark`, `SystemMode=Dark`, solid Royal Cobalt taskbar & Crimson active titlebars, normal app/web rendering)
   - `Throwback RYB Contrast.theme` — Optional 80s Flat Contrast variant (`AeroLite.msstyles`, `HighContrast=1`) with exact RGB colors (deep `#061030` canvas, `#C8123B` crimson titlebars, `#0031A7` cobalt selections, `#F5C368` amber frames & button text, `#00B0EC` cyan hyperlinks)
-- **Portable Archive:** `dist/Throwback-RYB-Dark.deskthemepack` (`13.1 MB`, 43 bundled files — double-click to install on any Windows 10/11 PC)
+- **Portable Archive:** `dist/Throwback-RYB-Dark.deskthemepack` (`12.97 MB`, 37 bundled files — double-click to install on any Windows 10/11 PC)
 - **Windows Terminal:** `dist/terminal-throwback-ryb.json` (matching `Throwback RYB 85` color scheme, window/tab theme with `useMica: false`, `Cascadia Mono`)
 - **8 Multi-Size Icons (`16, 32, 48, 64, 128, 256` px):** Authentic Windows 98 icons remapped to the RYB palette with a tidied `+1px` `#060A18` exterior outline
-- **15 Multi-Size Pixel Cursors (`32, 64, 96` px):** Classic Windows silhouettes with uncompressed 32-bit BGRA DIBs, proportional hotspots, and **12-frame rotating hourglass animations** (`ryb_working.ani` & `ryb_busy.ani`)
+- **15 Multi-Size Sharp Pixel Cursors (`32, 48, 64, 80, 96, 128` px static; `32, 48, 64, 80, 96` px animated):** Crisp 1px `#060A18` outlines, uncompressed 32-bit BGRA DIBs with native `48×48` & `80×80` sizes (sharp scaling at `CursorBaseSize=80`), proportional hotspots, and **12-frame rotating hourglass animations** (`ryb_working.ani` & `ryb_busy.ani`)
 - **5 4K Wallpapers (`3840×2160`):** Slideshow starting on the 3-Floppy wallpaper
-- **14 Stereo Sound Events (`44.1 kHz, 16-bit PCM`):** 5 original `Windows T` `.wav` files + 9 RMS-matched 80s FM cues
+- **Calm Sound Scheme (8 bundled WAVs, `44.1 kHz, 16-bit PCM`):** 7 quiet active cues (`ChangeTheme`, `MailBeep`, `SystemNotification`, `DeviceConnect`, `DeviceDisconnect`, `CriticalBatteryAlarm`/`SystemHand`, `WindowsUAC`, `EmptyRecycleBin`) with kept FM cues attenuated to `RMS=0.012` and noisy UI/window/menu events explicitly silenced
 - **Interactive Local Preview:** Open `preview/index.html` in your browser to test the live Aero Dark / Flat Contrast / Light Apps desktop simulator, wallpapers, cursor pad, icons, and soundboard
 
 ## Previews
@@ -22,6 +22,9 @@ A zero-third-party-software **Windows 11 native theme suite** inspired by the 19
 
 ### Cursors (All 15 States on Dark & Light Surfaces)
 ![Throwback RYB 85 Cursors](preview/assets/contact_cursors.png)
+
+### Native 80×80 Cursor Sharpness Check
+![Throwback RYB 85 Cursors at 80px](preview/assets/qa_cursors_80px.png)
 
 ### 12-Frame Animated Hourglasses (`ryb_working.ani` & `ryb_busy.ani`)
 ![Throwback RYB 85 Hourglass Frames](preview/assets/qa_hourglass_frames.png)

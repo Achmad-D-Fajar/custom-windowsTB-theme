@@ -65,13 +65,13 @@ MTSM=RJSPBS
 SchemeName=Throwback RYB 85
 
 [AppEvents\Schemes\Apps\.Default\.Default]
-DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\s_windows_default2.wav
+DefaultValue=
 [AppEvents\Schemes\Apps\.Default\ChangeTheme]
 DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\s_31_startup_version.wav
 [AppEvents\Schemes\Apps\.Default\CriticalBatteryAlarm]
 DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\s_windows_pop-up_blocked2.wav
 [AppEvents\Schemes\Apps\.Default\LowBatteryAlarm]
-DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_notify.wav
+DefaultValue=
 [AppEvents\Schemes\Apps\.Default\DeviceConnect]
 DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_usb_in.wav
 [AppEvents\Schemes\Apps\.Default\DeviceDisconnect]
@@ -79,25 +79,25 @@ DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_usb
 [AppEvents\Schemes\Apps\.Default\MailBeep]
 DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\s_ding2.wav
 [AppEvents\Schemes\Apps\.Default\SystemAsterisk]
-DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_notify.wav
+DefaultValue=
 [AppEvents\Schemes\Apps\.Default\SystemExclamation]
-DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\s_windows_pop-up_blocked2.wav
+DefaultValue=
 [AppEvents\Schemes\Apps\.Default\SystemHand]
 DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\s_windows_pop-up_blocked2.wav
 [AppEvents\Schemes\Apps\.Default\SystemNotification]
-DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_notify.wav
+DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\s_ding2.wav
 [AppEvents\Schemes\Apps\.Default\WindowsUAC]
 DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\s_windows_restore2.wav
 [AppEvents\Schemes\Apps\.Default\Minimize]
-DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_minimize.wav
+DefaultValue=
 [AppEvents\Schemes\Apps\.Default\Maximize]
-DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_maximize.wav
+DefaultValue=
 [AppEvents\Schemes\Apps\.Default\Open]
-DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_open.wav
+DefaultValue=
 [AppEvents\Schemes\Apps\.Default\Close]
-DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_close.wav
+DefaultValue=
 [AppEvents\Schemes\Apps\.Default\MenuCommand]
-DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_menu_cmd.wav
+DefaultValue=
 [AppEvents\Schemes\Apps\Explorer\EmptyRecycleBin]
 DefaultValue=%LOCALAPPDATA%\Microsoft\Windows\Themes\ThrowbackRYB\Sounds\ryb_recycle.wav
 
